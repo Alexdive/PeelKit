@@ -1,0 +1,146 @@
+# PeelKit
+
+Add a peelable sheet to a SwiftUI view with `.protectiveFilm()`. Drag the tab to lift the film. Taps on the covered face still reach the original view. Each modifier manages its own sheet.
+
+## Install with Swift Package Manager
+
+PeelKit supports **iOS 17 and later** and requires a **Swift 6** toolchain. It has no third-party dependencies. The package includes the Metal shader and compiles it at runtime.
+
+In Xcode, choose **File → Add Package Dependencies** and paste the repository URL.
+
+```text
+https://github.com/Alexdive/PeelKit.git
+```
+
+Choose **Up to Next Major Version** starting at **1.0.0** and add the **PeelKit** product to your app target. For a private checkout, sign in to GitHub in Xcode with an account that can read the repository.
+
+If your project uses a `Package.swift` manifest, add this dependency to the package.
+
+```swift
+.package(url: "https://github.com/Alexdive/PeelKit.git", from: "1.0.0")
+```
+
+Add the product to the target that uses the modifier.
+
+```swift
+.product(name: "PeelKit", package: "PeelKit")
+```
+
+## Start with a button
+
+Apply the modifier to the finished label, after its frame, background or clip. Keep the button's action and style as usual. Leave space for the tab outside the label.
+
+```swift
+import SwiftUI
+import PeelKit
+
+struct SaveButton: View {
+    let save: () -> Void
+
+    var body: some View {
+        Button(action: save) {
+            Label("Save", systemImage: "bookmark")
+                .padding()
+                .foregroundStyle(.white)
+                .background(.blue, in: Capsule())
+                .protectiveFilm()
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 28)
+    }
+}
+```
+
+## Choose how the film fits
+
+| Goal | Modifier |
+| --- | --- |
+| Follow a visible background or an existing clip | `.protectiveFilm()` |
+| Clip the view and fit the film with one shape | `.protectiveFilm(clipping: Circle())` |
+| Override only the film outline | `.protectiveFilm(config: .init(shape: Circle()))` |
+
+Automatic fitting follows changes to the silhouette, even when the frame stays the same. Changing a label, moving the view or pressing the button preserves a partial peel if the outline and view identity stay the same. Apply a uniform press scale **after** the film modifier.
+
+Both explicit forms skip automatic sampling. The `clipping:` argument takes precedence over `config.shape` and keeps the view clipped even when the film is disabled.
+
+## Change the outline and replace a discarded sheet
+
+This example uses a left-hand tab and lets the sheet fall away. The toggle changes the corners without changing the frame. PeelKit refits the film automatically. Only **Replace film** needs a manual reset.
+
+```swift
+import SwiftUI
+import PeelKit
+
+struct BoardingPass: View {
+    @State private var rounded = false
+    @State private var status = PeelStatus.attached
+    @State private var resetID = 0
+
+    var body: some View {
+        VStack(spacing: 32) {
+            Label("Boarding pass", systemImage: "airplane")
+                .frame(width: 220, height: 84)
+                .foregroundStyle(.white)
+                .background(.blue, in: RoundedRectangle(cornerRadius: rounded ? 36 : 8))
+                .protectiveFilm(config: .init(
+                    tab: .left,
+                    dropBehavior: .fallOffscreen,
+                    resetID: resetID,
+                    onStatusChange: { status = $0 }
+                ))
+
+            Toggle("Round corners", isOn: $rounded)
+            Button("Replace film") { resetID += 1 }
+                .disabled(status != .removed)
+        }
+        .padding(32)
+    }
+}
+```
+
+## Configure a sheet
+
+Every [`PeelConfiguration`](Sources/PeelKit/PeelConfiguration.swift) argument is optional.
+
+| Argument | Default | Behavior |
+| --- | --- | --- |
+| `shape` | `nil` | Follow the visible silhouette, or pass a SwiftUI `Shape` for an exact path. |
+| `tab` | `.right` | Place the grip on the physical right or left edge, independent of layout direction. |
+| `dropBehavior` | `.keepOnScreen` | Settle above the bottom safe area for pickup. Use `.fallOffscreen` to discard the sheet. |
+| `isEnabled` | `true` | Disabling discards the simulation. Re-enabling fits fresh film. |
+| `haptics` | `true` | Request selection feedback while peeling. |
+| `resetID` | `0` | Change this integer to replace a sheet on an unchanged face. Keep it stable during other updates. |
+| `onStatusChange` | `nil` | Receive the initial status and subsequent changes on the main actor. Consecutive identical states are suppressed. |
+
+### Interpret the status
+
+| [`PeelStatus`](Sources/PeelKit/PeelStatus.swift) | What the user sees |
+| --- | --- |
+| `.attached` | The film is in place and the tab is ready. |
+| `.peeling` | The user is pulling and some material is still attached. |
+| `.partial` | A released flap is still attached. It can hang or peel further under its own weight. |
+| `.held` | The user is holding a fully detached sheet, including after picking it up. |
+| `.loose` | A detached sheet is falling or resting. |
+| `.removed` | The entire sheet passed the bottom edge in `.fallOffscreen` mode. Its simulation and rendering resources have been released. |
+| `.unavailable` | Metal could not start. The original view remains usable. |
+
+Switching to `.fallOffscreen` also releases a resting sheet. Once removed, the sheet stays gone until the outline changes, the view is recreated or you request fresh film. Changing the drop mode back alone leaves it removed.
+
+## Placement and troubleshooting
+
+- **Missing tab or film** — Leave about 28 points beside an 84-point-tall face. The outline must be at least 12 points wide and high. Rotation and skew of the source view are unsupported.
+- **Unexpected rectangle** — Automatic fitting looks for a single filled silhouette crossing its horizontal midline. Empty, disconnected, hollow or overly detailed silhouettes can fall back to the view's bounds. Strong shadows can also affect the contour. Use an explicit shape for video, UIKit-backed views or content that renders differently offscreen.
+- **Small differences at the edge** — The film sits slightly inside the outline. Fine details can be smoothed by the simulation grid. SwiftUI `ImageRenderer` samples at up to 2× with a 512-pixel limit on the longest side. Same-size updates are grouped over 100 ms. Edge movement within about 0.75 points is ignored.
+- **Accessibility** — Keep the underlying action accessible without requiring a drag. Reduce Motion skips the film's fade-in. To turn off the simulation entirely, set `isEnabled` to `false`.
+
+## Package structure
+
+[PeelKit](Sources/PeelKit) provides the SwiftUI modifiers, gesture handling and Metal rendering. Sheets in the same host share a drawing surface that sleeps once they settle. The [FilmPhysics](Sources/FilmPhysics) target handles the mesh, hit testing and motion. Apps only need to import `PeelKit`.
+
+Option-click a modifier or configuration property in Xcode for Quick Help. Use **Product → Build Documentation** to open the [DocC guide](Sources/PeelKit/PeelKit.docc/PeelKit.md) and API reference.
+
+## Develop and test
+
+Open [Package.swift](Package.swift) in Xcode, select the **PeelKit** scheme and an iPhone simulator, then press **⌘U**. The tests exercise fitting, drag and drop behavior, and loading the packaged shader on a Metal device.
+
+Use a Release build on a physical device when assessing motion or frame rate. Debug builds run the same 600 Hz solver without compiler optimizations.

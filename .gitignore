@@ -1,0 +1,11 @@
+# macOS and personal Xcode settings
+.DS_Store
+xcuserdata/
+*.xcuserstate
+
+# Local Xcode and SwiftPM output
+DerivedData/
+build/
+*.xcresult
+.build/
+.swiftpm/
