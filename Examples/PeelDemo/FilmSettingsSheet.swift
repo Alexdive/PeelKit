@@ -11,7 +11,8 @@ struct FilmAppearance {
     var tint = Color.clear
     var stamp = Stamp.none
     var checkerboard = false
-    var cellSize: CGFloat = 24
+    var stampSize: CGFloat = 18
+    var stampSpacing: CGFloat = 48
 
     // Reuse the image so changing the grid can reuse its Metal texture.
     private static let reefFish = UIImage(named: "ReefFish")
@@ -27,7 +28,7 @@ struct FilmAppearance {
     }
 
     var hologramLayout: PeelConfiguration.HologramLayout {
-        checkerboard ? .checkerboard(cellSize: cellSize) : .single
+        checkerboard ? .checkerboard(stampSize: stampSize, spacing: stampSpacing) : .single
     }
 
     var stampDescription: LocalizedStringKey {
@@ -37,7 +38,7 @@ struct FilmAppearance {
 }
 
 struct FilmSettingsSheet: View {
-    static let compactHeight: CGFloat = 356
+    static let compactHeight: CGFloat = 400
 
     @Environment(\.dismiss) private var dismiss
     @Binding var film: FilmAppearance
@@ -181,20 +182,27 @@ struct FilmSettingsSheet: View {
         VStack(spacing: 12) {
             Toggle("Checkerboard", systemImage: "checkerboard.rectangle", isOn: $film.checkerboard)
                 .disabled(film.stamp == .none)
-            HStack(spacing: 14) {
-                Text("Cell size").accessibilityHidden(true)
-                Slider(value: $film.cellSize, in: 8...48, step: 1) {
-                    Text("Cell size")
-                }
-                .accessibilityValue(Text("\(Int(film.cellSize)) pt"))
-                Text("\(Int(film.cellSize)) pt")
-                    .monospacedDigit()
-                    .frame(minWidth: 44, alignment: .trailing)
-                    .accessibilityHidden(true)
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 12) {
+                patternSlider("Stamp size", value: $film.stampSize, in: 4...32)
+                patternSlider("Spacing", value: $film.stampSpacing, in: 32...96)
             }
             .font(.subheadline)
             .foregroundStyle(film.checkerboard ? .primary : .secondary)
             .disabled(!film.checkerboard)
+        }
+    }
+
+    private func patternSlider(_ title: LocalizedStringKey, value: Binding<CGFloat>,
+                               in range: ClosedRange<CGFloat>) -> some View {
+        let points = Text("\(Int(value.wrappedValue)) pt")
+        return GridRow {
+            Text(title).accessibilityHidden(true)
+            Slider(value: value, in: range, step: 1) { Text(title) }
+                .accessibilityValue(points)
+            points
+                .monospacedDigit()
+                .frame(minWidth: 44, alignment: .trailing)
+                .accessibilityHidden(true)
         }
     }
 }

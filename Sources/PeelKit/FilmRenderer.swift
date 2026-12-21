@@ -22,7 +22,7 @@ final class FilmRenderer {
         let tint: SIMD4<Float>
         let stamp: SIMD4<Float>
         let tilt: SIMD2<Float>
-        let cellSize: Float
+        let spacing: Float
 
         @MainActor init(size: CGSize, sheet: Sheet) {
             let shape = sheet.film.shape
@@ -36,7 +36,7 @@ final class FilmRenderer {
             let center = sheet.hologram?.center ?? .zero
             stamp = SIMD4(scale.x, scale.y, center.x, center.y)
             tilt = sheet.tilt
-            cellSize = sheet.hologram?.cellSize ?? 0
+            spacing = sheet.hologram?.spacing ?? 0
         }
     }
 

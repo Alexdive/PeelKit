@@ -8,7 +8,7 @@ struct FilmHologram {
     let mask: MTLTexture
     let uvScale: SIMD2<Float>
     let center: SIMD2<Float>
-    let cellSize: Float
+    let spacing: Float
 
     init?(image: UIImage, frame: CGRect?, layout: PeelConfiguration.HologramLayout = .single,
           shape: FilmShape, device: MTLDevice, reusing cachedMask: MTLTexture? = nil) {
@@ -19,12 +19,12 @@ struct FilmHologram {
         let box: CGRect
         switch layout {
         case .single:
-            cellSize = 0
+            spacing = 0
             box = frame ?? body.insetBy(dx: body.width * 0.15, dy: body.height * 0.15)
-        case .checkerboard(let side):
-            let cell = side.isFinite ? min(256, max(8, side)) : 24
-            cellSize = Float(cell)
-            let edge = cell * 0.76
+        case .checkerboard(let stampSize, let spacing):
+            let pitch = spacing.isFinite ? min(512, max(16, spacing)) : 48
+            self.spacing = Float(pitch)
+            let edge = min(pitch, max(1, stampSize.isFinite ? stampSize : 18))
             box = CGRect(x: body.midX - edge / 2, y: body.midY - edge / 2, width: edge, height: edge)
         }
         guard !box.isEmpty, box.intersects(body), box.midX.isFinite, box.midY.isFinite,

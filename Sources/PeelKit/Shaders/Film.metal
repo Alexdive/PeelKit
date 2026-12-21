@@ -22,7 +22,7 @@ struct Uniforms {
     float4 tint;
     float4 stamp;        // signed UV scale and stamp center in material coordinates
     float2 tilt;
-    float cellSize;      // zero for a single stamp
+    float spacing;       // distance between same-row centers, zero for a single stamp
 };
 
 struct Surface {
@@ -124,18 +124,23 @@ fragment float4 plastic(Surface in [[stage_in]], constant Uniforms &u [[buffer(1
         constexpr sampler stampSampler(address::clamp_to_zero, filter::linear);
         float2 local = in.rest - u.stamp.zw;
         float strength = facing > 0.f ? .93f : .68f;
-        if (u.cellSize > 0.f) {
-            // Anchor the grid to the sheet. Opposite cells share the same
-            // texture, with an empty square at the center of the face.
-            float2 cell = floor(local / u.cellSize + .5f);
-            local -= cell * u.cellSize;
-            strength *= ((int(cell.x) + int(cell.y)) & 1) ? .68f : 0.f;
+        float2 lightUV;
+        float alpha;
+        if (u.spacing > 0.f) {
+            // Two interleaved grids let a large stamp cross the old cell boundary.
+            // Sample the closest copy in each grid and merge any overlapping ink.
+            float2 grid = local / u.spacing;
+            float2 a = (fract(grid + float2(.5f, 0.f)) - .5f) * u.spacing;
+            float2 b = (fract(grid + float2(0.f, .5f)) - .5f) * u.spacing;
+            alpha = max(hologram.sample(stampSampler, a * u.stamp.xy + .5f).r,
+                        hologram.sample(stampSampler, b * u.stamp.xy + .5f).r);
+            strength *= .68f;
+            lightUV = in.rest / (2.5f * u.spacing) + .5f;
+        } else {
+            lightUV = local * u.stamp.xy + .5f;
+            alpha = hologram.sample(stampSampler, lightUV).r;
         }
-        float2 uv = local * u.stamp.xy + .5f;
-        float alpha = hologram.sample(stampSampler, uv).r * (1.f - onTab);
-        // Run one continuous reflection across several copies, even at folds.
-        float2 lightUV = u.cellSize > 0.f ? in.rest / (5.f * u.cellSize) + .5f : uv;
-        color = over(color, foilLight(lightUV, ray, u.tilt), alpha * strength);
+        color = over(color, foilLight(lightUV, ray, u.tilt), alpha * strength * (1.f - onTab));
     }
     color = over(color, float3(.93f, .94f, .96f), onTab * .6f);
 

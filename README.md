@@ -142,7 +142,7 @@ The colors shift with the viewing angle as you peel. Enable `respondsToDeviceMot
 
 ### Repeat a stamp across the film
 
-Use `hologramLayout: .checkerboard(cellSize: 24)` to fill alternating squares with the same image. The grid follows the film through folds and drops, leaving the grip clear.
+Use `.checkerboard(stampSize: 18, spacing: 48)` in this checkout to adjust the stamp size and spacing separately. The grid follows the film through folds and drops, leaving the grip clear.
 
 ```swift
 Text("Open")
@@ -151,11 +151,17 @@ Text("Open")
     .foregroundStyle(.white)
     .protectiveFilm(config: .init(
         hologramImage: UIImage(systemName: "sparkles"),
-        hologramLayout: .checkerboard(cellSize: 24)
+        hologramLayout: .checkerboard(stampSize: 18, spacing: 48)
     ))
 ```
 
-The cell size is the side of one square in points. Smaller cells give you more copies. Each copy keeps its aspect ratio. The checkerboard ignores `hologramFrame` and leaves the center square empty. Switch back to `.single` to restore the original placement without resetting the peel.
+- `stampSize` is the image's longest side in points, including transparent margins. Each stamp keeps its aspect ratio. Increasing the size keeps the centers fixed.
+- `spacing` is the distance in points between centers in the same row. With 48 pt spacing, the next row sits 24 pt lower and shifts sideways by 24 pt. Changing spacing keeps the stamp size fixed up to the spacing limit.
+- Spacing is limited to 16–512 pt and stamp size to 1 pt through the chosen spacing. Stamps wider than half the spacing can overlap across rows. Overlapping foil uses the stronger alpha.
+
+The checkerboard ignores `hologramFrame`. Switch back to `.single` to restore the original placement without resetting the peel.
+
+**PeelKit 1.1.0 compatibility.** The released version uses `.checkerboard(cellSize: 24)`. That shorthand still works and gives 18.24 pt stamps at 48 pt spacing. The cell side is limited to 8–256 pt. If you switch over the layout enum, match the two values with `case let .checkerboard(stampSize, spacing)` in this checkout.
 
 ## Change the outline and replace a discarded sheet
 
@@ -218,7 +224,7 @@ Every [`PeelConfiguration`](Sources/PeelKit/PeelConfiguration.swift) argument is
 | `tint` | `.clear` | Dye the film with a SwiftUI color. Its opacity adjusts the strength. |
 | `hologramImage` | `nil` | Use the alpha of a `UIImage` as a foil stamp. |
 | `hologramFrame` | `nil` | Fit the stamp into a local rectangle in points. Defaults to the central 70% of the body. |
-| `hologramLayout` | `.single` | Use one stamp or `.checkerboard(cellSize: 24)`. Sizes are limited to 8–256 pt. Nonfinite values use 24 pt. |
+| `hologramLayout` | `.single` | Use one stamp or a [checkerboard](#repeat-a-stamp-across-the-film) with adjustable size and spacing. |
 | `tab` | `.right` | Place the grip on the physical right or left edge, independent of layout direction. |
 | `dropBehavior` | `.keepOnScreen` | Settle above the bottom safe area for pickup. Use `.fallOffscreen` to discard the sheet. |
 | `isEnabled` | `true` | Disabling discards the simulation. Re-enabling fits fresh film. |

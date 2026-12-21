@@ -59,7 +59,9 @@ Text("Open")
 
 Use ``PeelConfiguration/hologramFrame`` to place the stamp beside a label. By default the image fits the central 70% of the film body. Changing the appearance preserves the existing peel. With motion enabled, tilting the phone shifts the colors for as long as the stamp is visible, even after the film lands.
 
-Set ``PeelConfiguration/hologramLayout-swift.property`` to `.checkerboard(cellSize: 24)` to repeat the image in alternating squares across the film. The size is in points. The pattern ignores the single stamp's frame, stays clear of the tab and follows the sheet as it folds. Switching back to `.single` restores the frame without replacing the sheet.
+Set ``PeelConfiguration/hologramLayout-swift.property`` to `.checkerboard(stampSize: 18, spacing: 48)` for 18 pt stamps spaced 48 pt apart, measured between centers in the same row. The next row is offset by half that distance. Changing the size keeps the grid fixed. The pattern ignores the single stamp's frame and stays clear of the tab. Switching back to `.single` restores the frame without replacing the sheet.
+
+The `.checkerboard(cellSize:)` shorthand from 1.1.0 still fits the stamp into 76% of a cell and places copies in alternating cells.
 
 ### Let the free flap swing
 

@@ -62,12 +62,50 @@ final class FilmRendererTests: XCTestCase {
         XCTAssertLessThan(grid.uvScale.x, 0)
         let larger = try apply(.checkerboard(cellSize: 40))
         XCTAssertEqual(larger.uvScale.x, grid.uvScale.x / 2, accuracy: 0.0001)
-        XCTAssertEqual(try apply(.checkerboard(cellSize: .nan)).cellSize, 24)
-        XCTAssertEqual(try apply(.checkerboard(cellSize: 0)).cellSize, 8)
+        XCTAssertEqual(grid.spacing, 40)
+        XCTAssertEqual(grid.uvScale, try apply(.checkerboard(stampSize: 15.2, spacing: 40)).uvScale)
+        XCTAssertEqual(try apply(.checkerboard()).spacing, 48)
+        XCTAssertEqual(try apply(.checkerboard(cellSize: .nan)).spacing, 48)
+        XCTAssertEqual(try apply(.checkerboard(cellSize: 0)).spacing, 16)
         let restored = try apply(.single)
         XCTAssertEqual(restored.center, SIMD2(-71, 0))
-        XCTAssertEqual(restored.cellSize, 0)
+        XCTAssertEqual(restored.spacing, 0)
         XCTAssertTrue(restored.mask === original.mask)
+    }
+
+    func testCheckerboardChangesStampSizeAndSpacingIndependently() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("Requires Metal") }
+        let shape = FilmShape(size: CGSize(width: 220, height: 84), tab: .left)
+        let film = Film(shape: shape, center: CGPoint(x: 180, y: 240), room: CGSize(width: 360, height: 480))
+        let sheet = FilmRenderer.Sheet(film: film, fade: 1)
+        let logo = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 20)).image { context in
+            context.fill(CGRect(x: 0, y: 0, width: 40, height: 20))
+        }
+        func apply(size: CGFloat, spacing: CGFloat) throws -> FilmHologram {
+            sheet.setHologram(logo, frame: .zero, layout: .checkerboard(stampSize: size, spacing: spacing),
+                              device: device)
+            return try XCTUnwrap(sheet.hologram)
+        }
+
+        let original = try apply(size: 16, spacing: 48)
+        let enlarged = try apply(size: 32, spacing: 48)
+        let spread = try apply(size: 32, spacing: 80)
+        XCTAssertEqual(enlarged.spacing, original.spacing)
+        XCTAssertEqual(enlarged.uvScale, original.uvScale / 2)
+        XCTAssertEqual(spread.spacing, 80)
+        XCTAssertEqual(spread.uvScale, enlarged.uvScale)
+        XCTAssertEqual(spread.uvScale, SIMD2(-1.0 / 32, 1.0 / 16))
+        XCTAssertTrue(original.mask === enlarged.mask && enlarged.mask === spread.mask)
+
+        let fallback = try apply(size: .nan, spacing: .infinity)
+        XCTAssertEqual(fallback.spacing, 48)
+        XCTAssertEqual(fallback.uvScale.x, -1.0 / 18, accuracy: 0.0001)
+        let dense = try apply(size: 100, spacing: 0)
+        XCTAssertEqual(dense.spacing, 16)
+        XCTAssertEqual(dense.uvScale.x, -1.0 / 16)
+        let sparse = try apply(size: -1, spacing: 1000)
+        XCTAssertEqual(sparse.spacing, 512)
+        XCTAssertEqual(sparse.uvScale.x, -1)
     }
 
     func testChangingFinishReusesSheetAndOnlyRequestsTiltForOptedInFoil() throws {

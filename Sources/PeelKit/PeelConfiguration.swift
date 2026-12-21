@@ -16,9 +16,24 @@ public struct PeelConfiguration {
         /// Fit one copy into the hologram frame.
         case single
 
-        /// Alternate images and empty squares across the sheet, excluding the tab.
-        /// The square side is in points. It defaults to 24 and is limited to 8...256.
-        case checkerboard(cellSize: CGFloat = 24)
+        /// Repeat the stamp in staggered rows, leaving the tab clear.
+        ///
+        /// - Parameters:
+        ///   - stampSize: Longest side of the aspect-fitted image in points, including
+        ///     transparent margins. Limited to 1 point through the spacing. Defaults
+        ///     to 18 points for nonfinite input.
+        ///   - spacing: Center-to-center distance in points between stamps in the
+        ///     same row. Adjacent rows shift by half this distance. Limited to
+        ///     16...512 points, with 48 points for nonfinite input.
+        case checkerboard(stampSize: CGFloat, spacing: CGFloat)
+
+        /// Repeat stamps at the original proportions. The longest side fills 76%
+        /// of a cell and same-row centers are two cells apart. The cell side is
+        /// limited to 8...256 points and defaults to 24.
+        public static func checkerboard(cellSize: CGFloat = 24) -> Self {
+            let cell = cellSize.isFinite ? min(256, max(8, cellSize)) : 24
+            return .checkerboard(stampSize: cell * 0.76, spacing: cell * 2)
+        }
     }
 
     /// The physical side of the face where the user starts peeling.

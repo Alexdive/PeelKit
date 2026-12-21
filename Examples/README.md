@@ -1,6 +1,6 @@
 # PeelDemo
 
-To try the sample that ships with [PeelKit 1.1.0](https://github.com/Alexdive/PeelKit/tree/1.1.0), check out the `1.1.0` tag. The project links [PeelKit](../Package.swift) from the repository root.
+The project links [PeelKit](../Package.swift) from the repository root. This checkout adds separate stamp size and spacing controls. The [1.1.0 sample](https://github.com/Alexdive/PeelKit/tree/1.1.0/Examples) has one cell size slider.
 
 Open [PeelDemo.xcodeproj](PeelDemo.xcodeproj), choose the **PeelDemo** scheme and an iPhone simulator running iOS 17 or later, then press **⌘R**.
 
@@ -18,7 +18,12 @@ For **Tilt to swing**, choose a signing team in the app target and run on a phys
 
 Tap **Film** on any sample to open the settings sheet. Choose a tint or tap the rainbow ring to pick a custom color and opacity. Select **Reef fish** or **Sparkles** to add a stamp. Changes apply immediately, even during a partial peel. Tap **Done** or swipe down to return to the demo.
 
-With a stamp selected, turn on **Checkerboard** and drag **Cell size** from 8 to 48 pt. It starts at 24 pt. Smaller cells fit more copies. Turning off **Checkerboard** restores the single stamp. **None** removes the stamp, and the crossed circle clears the tint.
+With a stamp selected, turn on **Checkerboard**. Try each slider while watching the film above the controls.
+
+- **Stamp size** changes the longest side of each image from 4 to 32 pt. It starts at 18 pt. The centers stay fixed.
+- **Spacing** changes the distance between centers in the same row from 32 to 96 pt. It starts at 48 pt. Reduce it to fit more copies of the same size.
+
+Turn off **Checkerboard** to restore a single stamp. **None** removes the stamp, and the crossed circle clears the tint.
 
 For your own stamp, use **Film → Photos** and select a PNG with a transparent background. The stamp uses the image's alpha. A fully opaque image gives you a foil rectangle. The demo keeps the selection in memory for this session.
 
@@ -34,7 +39,7 @@ The [configuration recipes](../Sources/PeelKit/PeelKit.docc/ConfigurationRecipes
 | **Tilt to swing** | `respondsToDeviceMotion: true` enables flap motion and foil lighting. Include `NSMotionUsageDescription` in your app. |
 | **Film → Tint** | `tint: .teal.opacity(0.6)` applies a translucent dye. |
 | **Film → Sparkles** | `hologramImage: UIImage(systemName: "sparkles")` stamps the symbol's silhouette. |
-| **Film → Checkerboard → Cell size** | `hologramLayout: .checkerboard(cellSize: 24)` repeats the stamp. |
+| **Film → Checkerboard** | `hologramLayout: .checkerboard(stampSize: 18, spacing: 48)` repeats the stamp. |
 | **Fall offscreen** | `dropBehavior: .fallOffscreen` discards the sheet after release. |
 | **Reset** | Increment `resetID` to replace the film on an unchanged face. |
 

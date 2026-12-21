@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class PeelDemoUITests: XCTestCase {
-    func testFilmAppearancePreservesPartialPeel() {
+    func testFilmAppearancePreservesPartialPeel() throws {
         let app = XCUIApplication()
         app.launch()
         let save = app.buttons["save"]
@@ -14,12 +14,14 @@ final class PeelDemoUITests: XCTestCase {
         expect(save, value: "Film partly peeled")
 
         let pattern = app.switches["Checkerboard"]
-        let cellSize = app.sliders["Cell size"]
+        let size = app.sliders["Stamp size"]
+        let spacing = app.sliders["Spacing"]
         let done = app.buttons["Done"]
         film.tap()
         XCTAssertTrue(done.waitForExistence(timeout: 4))
         XCTAssertFalse(pattern.isEnabled)
-        XCTAssertFalse(cellSize.isEnabled)
+        XCTAssertFalse(size.isEnabled)
+        XCTAssertFalse(spacing.isEnabled)
         let tintPicker = app.buttons["customTint"]
         XCTAssertTrue(tintPicker.isHittable)
         let initialTint = tintPicker.value as? String
@@ -35,20 +37,30 @@ final class PeelDemoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Purple"].isSelected)
         XCTAssertTrue(app.buttons["Reef fish"].isSelected)
         pattern.tap()
-        expect(cellSize, value: "24 pt")
-        XCTAssertTrue(cellSize.isEnabled)
-        cellSize.adjust(toNormalizedSliderPosition: 1)
-        expect(cellSize, value: "48 pt")
+        expect(size, value: "18 pt")
+        expect(spacing, value: "48 pt")
+        // UIKit can round a drag to a nearby step. Check that each edit is independent.
+        size.adjust(toNormalizedSliderPosition: 1)
+        let enlarged = try XCTUnwrap(size.value as? String)
+        XCTAssertNotEqual(enlarged, "18 pt")
+        expect(spacing, value: "48 pt")
+        spacing.adjust(toNormalizedSliderPosition: 1)
+        let spread = try XCTUnwrap(spacing.value as? String)
+        XCTAssertNotEqual(spread, "48 pt")
+        expect(size, value: enlarged)
         done.tap()
         expect(film, value: "Checkerboard")
         expect(save, value: "Film partly peeled")
 
         film.tap()
-        expect(cellSize, value: "48 pt")
-        cellSize.adjust(toNormalizedSliderPosition: 0)
-        expect(cellSize, value: "8 pt")
+        expect(size, value: enlarged)
+        expect(spacing, value: spread)
+        size.adjust(toNormalizedSliderPosition: 0)
+        XCTAssertNotEqual(size.value as? String, enlarged)
+        expect(spacing, value: spread)
         pattern.tap()
-        XCTAssertFalse(cellSize.isEnabled)
+        XCTAssertFalse(size.isEnabled)
+        XCTAssertFalse(spacing.isEnabled)
         done.tap()
         expect(film, value: "Holographic stamp")
         expect(save, value: "Film partly peeled")
