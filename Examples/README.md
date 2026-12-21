@@ -22,6 +22,20 @@ For your own stamp, use **Film → Photos** and select a PNG with a transparent 
 
 On an iPhone with **Tilt to swing** enabled, select **Keep on screen** and peel the film all the way off. Let it settle at the bottom, then tilt your phone. The colors keep shifting while the sheet stays put. Try picking it up again. In the simulator, bend the film to change the angle of the reflection.
 
+## Use these settings in your app
+
+The [configuration recipes](../Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md) work as standalone SwiftUI views. The demo controls map directly to `PeelConfiguration`.
+
+| In the demo | In your code |
+| --- | --- |
+| **Transparent image → Contour padding** | `contourPadding: 9` expands the fitted outline by 9 pt. |
+| **Tilt to swing** | `respondsToDeviceMotion: true` enables flap motion and foil lighting. Include `NSMotionUsageDescription` in your app. |
+| **Film → Tint** | `tint: .teal.opacity(0.6)` applies a translucent dye. |
+| **Film → Sparkles** | `hologramImage: UIImage(systemName: "sparkles")` stamps the symbol's silhouette. |
+| **Film → Checkerboard → Cell size** | `hologramLayout: .checkerboard(cellSize: 24)` repeats the stamp. |
+| **Fall offscreen** | `dropBehavior: .fallOffscreen` discards the sheet after release. |
+| **Reset** | Increment `resetID` to replace the film on an unchanged face. |
+
 ## Read and test the example
 
 - [DemoView.swift](PeelDemo/DemoView.swift) applies the modifier to each view and handles its status. The image example passes the slider value directly to `contourPadding`.

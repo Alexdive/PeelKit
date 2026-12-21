@@ -22,12 +22,14 @@ struct SaveButton: View {
                 .protectiveFilm()
         }
         .buttonStyle(.plain)
-        .padding(.trailing, 28)
+        .padding(.horizontal, 28)
     }
 }
 ```
 
 Drag the ridged tab to start peeling. Release a short pull to leave a flap or pull farther to detach the sheet. A detached sheet can be picked up again until it leaves the screen.
+
+For complete examples, see <doc:ConfigurationRecipes>. Start with the ticket pair to share a preset, or try the foil editor to change a pattern during a peel.
 
 ### Choose how to fit the film
 
@@ -68,9 +70,19 @@ Text("Lift the edge")
     .protectiveFilm(config: .init(respondsToDeviceMotion: true))
 ```
 
-The option defaults to `false`. Reduce Motion, missing hardware or a missing usage description leaves the usual gravity in effect. The two drop modes work the same way with either setting.
+The option defaults to `false`. The flap uses normal gravity if Reduce Motion is on, the sensors are unavailable or the app has no motion usage description. The two drop modes work the same way with either setting.
+
+### Choose when to replace the sheet
+
+Keep ``PeelConfiguration/resetID`` stable when adjusting the tint, stamp, pattern or motion. Changing the fitted outline already replaces the sheet. Increment the counter to replay the effect on the same face.
+
+Use ``PeelConfiguration/onStatusChange`` to react to a full peel. A detached sheet can first appear as ``PeelStatus/held`` while the user holds it or ``PeelStatus/loose`` after release. Wait for ``PeelStatus/removed`` if you need the whole sheet to leave the screen. Only `.fallOffscreen` reaches this state.
 
 ## Topics
+
+### Recipes
+
+- <doc:ConfigurationRecipes>
 
 ### Apply the film
 
@@ -80,6 +92,7 @@ The option defaults to `false`. Reduce Motion, missing hardware or a missing usa
 ### Configure a sheet
 
 - ``PeelConfiguration``
+- ``PeelConfiguration/shape``
 - ``PeelConfiguration/contourPadding``
 - ``PeelConfiguration/tint``
 - ``PeelConfiguration/hologramImage``
@@ -88,7 +101,10 @@ The option defaults to `false`. Reduce Motion, missing hardware or a missing usa
 - ``PeelConfiguration/hologramLayout-swift.property``
 - ``PeelConfiguration/Tab-swift.enum``
 - ``PeelConfiguration/DropBehavior-swift.typealias``
+- ``PeelConfiguration/isEnabled``
+- ``PeelConfiguration/haptics``
 - ``PeelConfiguration/respondsToDeviceMotion``
+- ``PeelConfiguration/resetID``
 
 ### Observe interaction
 
