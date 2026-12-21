@@ -4,6 +4,8 @@ Add peelable protective film to SwiftUI views on iOS 17 and later.
 
 ## Overview
 
+PeelKit 1.1.0 adds contour padding for transparent images, film tint, holographic stamps and optional device motion.
+
 Import `PeelKit` and apply the modifier to the finished face of a button, image or other SwiftUI view. PeelKit fits the film to the visible silhouette and leaves the original action in place.
 
 ```swift
@@ -29,7 +31,7 @@ struct SaveButton: View {
 
 Drag the ridged tab to start peeling. Release a short pull to leave a flap or pull farther to detach the sheet. A detached sheet can be picked up again until it leaves the screen.
 
-For complete examples, see <doc:ConfigurationRecipes>. Start with the ticket pair to share a preset, or try the foil editor to change a pattern during a peel.
+In <doc:ConfigurationRecipes>, start with the ticket pair to share a preset, or try the foil editor to change a pattern during a peel.
 
 ### Choose how to fit the film
 

@@ -2,11 +2,11 @@
 
 Try six standalone SwiftUI views that show how to fit, style and replace a sheet of film.
 
-Paste any one example into your app. The artwork uses system symbols, so you can try it without setting up an asset catalog.
+All six examples work with PeelKit 1.1.0. Each lists the earliest compatible version and uses system symbols so you can try it without adding assets.
 
 ## Reuse a preset on two views
 
-**Works with `1.0.0` and `main`.** Define a preset on `PeelConfiguration` and pass in the tab position. Both sheets fall offscreen without haptic feedback.
+**PeelKit 1.0.0 or later.** Define a preset on `PeelConfiguration` and pass in the tab position. Both sheets fall offscreen without haptic feedback.
 
 ```swift
 import SwiftUI
@@ -41,7 +41,7 @@ Peel one ticket halfway, then pull the other sheet off. Each modifier owns its o
 
 ## Keep an avatar round when film is off
 
-**Works with `1.0.0` and `main`.** Use `clipping:` when the content and the film should share a shape. Here, enabling Reduce Motion turns off the film and keeps the circular crop.
+**PeelKit 1.0.0 or later.** Use `clipping:` when the content and the film should share a shape. Here, enabling Reduce Motion turns off the film and keeps the circular crop.
 
 ```swift
 import SwiftUI
@@ -69,7 +69,7 @@ Turning the film back on fits a fresh sheet. To leave the content uncut and chan
 
 ## Fit a logo and light the foil with tilt
 
-**Requires `main`.** The visible logo sets the film outline. A second image supplies the shape of the reflective stamp. Put the page background outside the modifier so it stays out of the outline.
+**PeelKit 1.1.0 or later.** The visible logo sets the film outline. A second image supplies the shape of the reflective stamp. Put the page background outside the modifier so it stays out of the outline.
 
 ```swift
 import SwiftUI
@@ -108,7 +108,7 @@ To try your own art, replace `Image(systemName: "fish.fill")` with `Image("Logo"
 
 ## Edit the tint and pattern live
 
-**Requires `main`.** Bind the tint, layout and cell size to SwiftUI state. Keep the same image and modifier in place so you can adjust a partly peeled sheet.
+**PeelKit 1.1.0 or later.** Bind the tint, layout and cell size to SwiftUI state. Keep the same image and modifier in place so you can adjust a partly peeled sheet.
 
 ```swift
 import SwiftUI
@@ -155,7 +155,7 @@ If your logo turns into a rainbow rectangle, check the image's alpha channel. Op
 
 ## Respond to the first full peel
 
-**Works with `1.0.0` and `main`.** A user can pull a sheet free and keep holding it, or release a flap that finishes peeling under gravity. Handle both paths and guard against repeat pickups.
+**PeelKit 1.0.0 or later.** A user can pull a sheet free and keep holding it, or release a flap that finishes peeling under gravity. Handle both paths and guard against repeat pickups.
 
 ```swift
 import SwiftUI
@@ -193,7 +193,7 @@ The button gives people a way to open the ticket without dragging. The fixed cap
 
 ## Show a seal once across launches
 
-**Works with `1.0.0` and `main`.** Save a completion flag after the last edge of the film leaves the screen. This lets the drop finish before SwiftUI removes the overlay.
+**PeelKit 1.0.0 or later.** Save a completion flag after the last edge of the film leaves the screen. This lets the drop finish before SwiftUI removes the overlay.
 
 ```swift
 import SwiftUI

@@ -2,6 +2,8 @@
 
 Add a peelable sheet to a SwiftUI view with `.protectiveFilm()`. Drag the tab to lift the film. Taps on the covered face still reach the original view. Each modifier manages its own sheet.
 
+**New in [PeelKit 1.1.0](https://github.com/Alexdive/PeelKit/tree/1.1.0)** — Fit film around transparent artwork, tint it, add holographic stamps and use device tilt to move a loose flap or shift the foil colors.
+
 [Install](#install-with-swift-package-manager) · [First button](#start-with-a-button) · [Configuration recipes](#configuration-recipes) · [API defaults](#configure-a-sheet) · [Troubleshooting](#placement-and-troubleshooting)
 
 <p align="center">
@@ -28,20 +30,15 @@ In Xcode, choose **File → Add Package Dependencies** and paste the repository 
 https://github.com/Alexdive/PeelKit.git
 ```
 
-Choose the dependency rule that matches the features you need, then add the **PeelKit** product to your app target.
+Choose **Up to Next Major Version** starting at **1.1.0** and add the **PeelKit** product to your app target. This release includes all six [configuration recipes](#configuration-recipes).
 
-| Xcode dependency rule | What you get |
-| --- | --- |
-| **Branch** → `main` | All examples below, including contour padding, tint, holograms and device motion. |
-| **Up to Next Major Version** from `1.0.0` | The `1.0.0` release includes automatic fitting, custom shapes, tabs, drop modes, haptics, resets and status callbacks. |
-
-For the full set of recipes, use this dependency in `Package.swift`.
+If you use `Package.swift`, add the package to `dependencies`.
 
 ```swift
-.package(url: "https://github.com/Alexdive/PeelKit.git", branch: "main")
+.package(url: "https://github.com/Alexdive/PeelKit.git", from: "1.1.0")
 ```
 
-For the released API, replace `branch: "main"` with `from: "1.0.0"`. Add the product to the target that uses the modifier.
+Add the product to the target that uses the modifier.
 
 ```swift
 .product(name: "PeelKit", package: "PeelKit")
@@ -76,14 +73,14 @@ struct SaveButton: View {
 
 Copy any of these [six standalone SwiftUI views](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md) into your app. They use system symbols and need no image assets.
 
-| Recipe | Key settings | Available in |
+| Recipe | Key settings | Minimum version |
 | --- | --- | --- |
-| [Share a preset across two tickets](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#reuse-a-preset-on-two-views) | `tab`, `dropBehavior`, `haptics` | `1.0.0` and `main` |
-| [Keep an avatar round with film disabled](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#keep-an-avatar-round-when-film-is-off) | `clipping:`, `isEnabled` | `1.0.0` and `main` |
-| [Fit a logo with a left tab and tilt-sensitive foil](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#fit-a-logo-and-light-the-foil-with-tilt) | `contourPadding`, `respondsToDeviceMotion` | `main` |
-| [Change the tint and checkerboard size live](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#edit-the-tint-and-pattern-live) | `tint`, `hologramImage`, `hologramLayout` | `main` |
-| [Run an action once on full detachment](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#respond-to-the-first-full-peel) | `onStatusChange`, `.held`, `.loose` | `1.0.0` and `main` |
-| [Remember a dismissed welcome seal](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#show-a-seal-once-across-launches) | `.fallOffscreen`, `.removed`, `isEnabled` | `1.0.0` and `main` |
+| [Share a preset across two tickets](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#reuse-a-preset-on-two-views) | `tab`, `dropBehavior`, `haptics` | `1.0.0` |
+| [Keep an avatar round with film disabled](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#keep-an-avatar-round-when-film-is-off) | `clipping:`, `isEnabled` | `1.0.0` |
+| [Fit a logo with a left tab and tilt-sensitive foil](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#fit-a-logo-and-light-the-foil-with-tilt) | `contourPadding`, `respondsToDeviceMotion` | `1.1.0` |
+| [Change the tint and checkerboard size live](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#edit-the-tint-and-pattern-live) | `tint`, `hologramImage`, `hologramLayout` | `1.1.0` |
+| [Run an action once on full detachment](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#respond-to-the-first-full-peel) | `onStatusChange`, `.held`, `.loose` | `1.0.0` |
+| [Remember a dismissed welcome seal](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#show-a-seal-once-across-launches) | `.fallOffscreen`, `.removed`, `isEnabled` | `1.0.0` |
 
 ## Choose how the film fits
 
@@ -100,7 +97,7 @@ Both explicit forms skip automatic sampling. The `clipping:` argument takes prec
 
 ### Follow a transparent image
 
-Use `contourPadding` on `main` to fit one sheet around nearby details, such as a fish and its bubbles. Apply the modifier before adding an opaque background.
+Use `contourPadding` to fit one sheet around nearby details, such as a fish and its bubbles. Apply the modifier before adding an opaque background.
 
 ```swift
 Image("Illustration")
@@ -115,7 +112,7 @@ Use artwork with a transparent background. An opaque background counts as part o
 
 ## Tint the film and add foil
 
-On `main`, use `tint` to color the whole sheet and `hologramImage` to add a reflective mark.
+Use `tint` to color the whole sheet and `hologramImage` to add a reflective mark.
 
 ```swift
 import PeelKit
@@ -197,7 +194,7 @@ struct BoardingPass: View {
 
 ## Make a partly peeled flap swing
 
-On `main`, set `respondsToDeviceMotion` to `true` on the views that should react. Add a nonempty [`NSMotionUsageDescription`](https://developer.apple.com/documentation/bundleresources/information-property-list/nsmotionusagedescription) to the **app target's** Info.plist. The [logo recipe](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#fit-a-logo-and-light-the-foil-with-tilt) includes a sample entry.
+Set `respondsToDeviceMotion` to `true` on the views that should react. Add a nonempty [`NSMotionUsageDescription`](https://developer.apple.com/documentation/bundleresources/information-property-list/nsmotionusagedescription) to the **app target's** Info.plist. The [logo recipe](Sources/PeelKit/PeelKit.docc/ConfigurationRecipes.md#fit-a-logo-and-light-the-foil-with-tilt) includes a sample entry.
 
 ```swift
 Text("Lift the edge")
@@ -262,7 +259,7 @@ A full peel can reach `.held` while the user is still pulling or `.loose` if the
 - **Missing tab or film** — Leave about 28 points beside an 84-point-tall face. The outline must be at least 12 points wide and high. Rotation and skew of the source view are unsupported.
 - **Unexpected rectangle** — Automatic fitting looks for a single filled silhouette crossing its horizontal midline. Empty, disconnected, hollow or overly detailed silhouettes can fall back to the view's bounds. Strong shadows can also affect the contour. Use an explicit shape for video, UIKit-backed views or content that renders differently offscreen.
 - **Rainbow rectangle instead of a logo** — Use a transparent PNG or a symbol. The foil follows alpha. A solid white background fills the whole stamp, just like any other opaque color.
-- **New configuration argument missing** — Check the resolved package version. The `1.0.0` tag predates motion, contour padding, tint and holograms. [Choose `main`](#install-with-swift-package-manager) to use these options.
+- **New configuration argument missing** — Motion, contour padding, tint and holograms require [PeelKit 1.1.0 or later](#install-with-swift-package-manager). If Xcode still shows `1.0.0` under Package Dependencies, update the dependency rule and resolve the package again.
 - **Small differences at the edge** — The film sits slightly inside the outline. Fine details can be smoothed by the simulation grid. SwiftUI `ImageRenderer` samples at up to 2× with a 512-pixel limit on the longest side. Same-size updates are grouped over 100 ms. Edge movement within about 0.75 points is ignored.
 - **Accessibility** — Keep the underlying action accessible without requiring a drag. Reduce Motion skips the fade-in and turns off the response to device tilt. The foil still changes color as you bend it. To turn off the simulation entirely, set `isEnabled` to `false`.
 

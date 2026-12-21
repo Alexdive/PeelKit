@@ -1,6 +1,8 @@
 # PeelDemo
 
-Open [PeelDemo.xcodeproj](PeelDemo.xcodeproj), choose the **PeelDemo** scheme and an iPhone simulator running iOS 17 or later, then press **⌘R**. Keep the project inside this checkout. Its only package dependency is [PeelKit](../Package.swift), one directory up.
+To try the sample that ships with [PeelKit 1.1.0](https://github.com/Alexdive/PeelKit/tree/1.1.0), check out the `1.1.0` tag. The project links [PeelKit](../Package.swift) from the repository root.
+
+Open [PeelDemo.xcodeproj](PeelDemo.xcodeproj), choose the **PeelDemo** scheme and an iPhone simulator running iOS 17 or later, then press **⌘R**.
 
 ## Try the film
 
