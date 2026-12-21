@@ -32,6 +32,7 @@ Drag the ridged tab to start peeling. Release a short pull to leave a flap or pu
 ### Choose how to fit the film
 
 - Use `.protectiveFilm()` for one filled SwiftUI silhouette. Changes to its outline refit the film automatically, even at the same size.
+- Use `.protectiveFilm(config: .init(contourPadding: 9))` for transparent artwork. PeelKit expands the mask by 9 points, fills holes and joins nearby pieces. If the pieces remain separate, the sheet follows the view bounds.
 - Use `.protectiveFilm(clipping: Circle())` to apply one path to the content and film together.
 - Use `.protectiveFilm(config: .init(shape: Circle()))` to supply just the film outline. This is useful when the view contains video, UIKit content or complex transparency.
 
@@ -60,6 +61,7 @@ The option defaults to `false`. Reduce Motion, missing hardware or a missing usa
 ### Configure a sheet
 
 - ``PeelConfiguration``
+- ``PeelConfiguration/contourPadding``
 - ``PeelConfiguration/Tab-swift.enum``
 - ``PeelConfiguration/DropBehavior-swift.typealias``
 - ``PeelConfiguration/respondsToDeviceMotion``

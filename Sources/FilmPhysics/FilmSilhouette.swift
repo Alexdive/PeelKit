@@ -9,18 +9,26 @@ package enum FilmSilhouette {
 
     package static let maximumDimension: CGFloat = 512
 
-    package static func trace(_ image: CGImage, size: CGSize) -> FilmSilhouette? {
-        let width = image.width, height = image.height
-        guard width > 0, height > 0, max(width, height) <= Int(maximumDimension) + 1,
-              let context = CGContext(data: nil, width: width, height: height,
+    package static func trace(_ image: CGImage, size: CGSize, contourPadding: CGFloat = 0) -> FilmSilhouette? {
+        guard image.width > 0, image.height > 0, max(image.width, image.height) <= Int(maximumDimension) + 1,
+              size.width.isFinite, size.height.isFinite, min(size.width, size.height) > 0 else { return nil }
+        let step = SIMD2(size.width / Double(image.width), size.height / Double(image.height))
+        let padding = contourPadding.isFinite ? min(16, max(0, contourPadding)) : 0
+        // Match the renderer's 2x cap and keep the dilation kernel bounded.
+        let scale = min(2, 1 / max(step.x, step.y))
+        let paddingPixels = padding > 0 ? max(1, Int((padding * scale).rounded())) : 0
+        // Keep an empty perimeter even when the artwork touches every edge.
+        let border = paddingPixels > 0 ? paddingPixels + 2 : 0
+        let width = image.width + 2 * border, height = image.height + 2 * border
+        guard let context = CGContext(data: nil, width: width, height: height,
                                       bitsPerComponent: 8, bytesPerRow: width * 4,
                                       space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
               let data = context.data else { return nil }
         // Normalize RGBA layout, regardless of the renderer's color format.
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        context.draw(image, in: CGRect(x: border, y: border, width: image.width, height: image.height))
         let pixels = data.assumingMemoryBound(to: UInt8.self)
-        let alpha = withExtendedLifetime(context) {
+        var alpha = withExtendedLifetime(context) {
             (0..<(width * height)).map { pixels[4 * $0 + 3] }
         }
         // Use the upper quartile of visible alpha to estimate the face opacity.
@@ -34,10 +42,15 @@ package enum FilmSilhouette {
             opacity -= 1
             total += histogram[opacity]
         }
+        if paddingPixels > 0 {
+            guard expandContour(&alpha, width: width, height: height, radius: paddingPixels,
+                                cutoff: UInt8((opacity + 1) / 2)) else { return nil }
+            opacity = 255
+        }
         let threshold = Double(opacity) * 0.5
         let cutoff = UInt8(threshold.rounded(.up))
         guard let first = alpha.firstIndex(where: { $0 >= cutoff }) else { return nil }
-        let count = histogram[Int(cutoff)...].reduce(0, +)
+        let count = paddingPixels > 0 ? alpha.count { $0 >= cutoff } : histogram[Int(cutoff)...].reduce(0, +)
         if count == alpha.count {
             return .path(CGPath(rect: CGRect(origin: .zero, size: size), transform: nil))
         }
@@ -51,7 +64,7 @@ package enum FilmSilhouette {
         // Interpolate across each edge to recover the antialiased subpixel curve.
         let startX = first % width, startY = first / width
         var x = startX, y = startY, area = 0
-        let step = SIMD2(size.width / Double(width), size.height / Double(height))
+        let origin = SIMD2<Double>(repeating: Double(border))
         var points: [SIMD2<Double>] = []
         repeat {
             guard points.count < 8 * (width + height) else { return nil }
@@ -72,7 +85,7 @@ package enum FilmSilhouette {
             }
             let shift = (threshold - Double(outside)) / Double(inside - outside) - 0.5
             let midpoint = SIMD2(Double(x) + 0.5 * Double(dx), Double(y) + 0.5 * Double(dy))
-            points.append((midpoint + shift * SIMD2(Double(-dy), Double(dx))) * step)
+            points.append((midpoint - origin + shift * SIMD2(Double(-dy), Double(dx))) * step)
             area += x * dy
             x += dx
             y += dy

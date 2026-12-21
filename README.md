@@ -70,12 +70,28 @@ struct SaveButton: View {
 | Goal | Modifier |
 | --- | --- |
 | Follow a visible background or an existing clip | `.protectiveFilm()` |
+| Wrap nearby parts of a transparent illustration together | `.protectiveFilm(config: .init(contourPadding: 9))` |
 | Clip the view and fit the film with one shape | `.protectiveFilm(clipping: Circle())` |
 | Override only the film outline | `.protectiveFilm(config: .init(shape: Circle()))` |
 
 Automatic fitting follows changes to the silhouette, even when the frame stays the same. Changing a label, moving the view or pressing the button preserves a partial peel if the outline and view identity stay the same. Apply a uniform press scale **after** the film modifier.
 
 Both explicit forms skip automatic sampling. The `clipping:` argument takes precedence over `config.shape` and keeps the view clipped even when the film is disabled.
+
+### Follow a transparent image
+
+`contourPadding` is available on `main` and in checkouts that include this change. The `1.0.0` tag predates it.
+
+```swift
+Image("Illustration")
+    .resizable()
+    .scaledToFit()
+    .protectiveFilm(config: .init(contourPadding: 9, dropBehavior: .fallOffscreen))
+```
+
+PeelKit expands the visible artwork in a temporary mask, fills enclosed holes and traces the outside edge. With 9 points of padding, details separated by less than about 18 points can share one sheet. The film can extend past the view. The image and layout stay unchanged.
+
+Use artwork with a transparent background. An opaque background counts as part of the image. If separate pieces remain, PeelKit falls back to the view bounds. Pass an explicit `shape` when you need a specific outline.
 
 ## Change the outline and replace a discarded sheet
 
@@ -136,6 +152,7 @@ Every [`PeelConfiguration`](Sources/PeelKit/PeelConfiguration.swift) argument is
 | Argument | Default | Behavior |
 | --- | --- | --- |
 | `shape` | `nil` | Follow the visible silhouette, or pass a SwiftUI `Shape` for an exact path. |
+| `contourPadding` | `0` | Expand the automatic outline by up to 16 points and fill holes. Zero keeps standard fitting. Explicit shapes take priority. |
 | `tab` | `.right` | Place the grip on the physical right or left edge, independent of layout direction. |
 | `dropBehavior` | `.keepOnScreen` | Settle above the bottom safe area for pickup. Use `.fallOffscreen` to discard the sheet. |
 | `isEnabled` | `true` | Disabling discards the simulation. Re-enabling fits fresh film. |

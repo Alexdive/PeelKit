@@ -79,8 +79,9 @@ private struct FilmMarker<Source: View>: UIViewRepresentable {
             context.coordinator.cancel()
             view.fit(shape.path(in: CGRect(origin: .zero, size: size)).cgPath)
         } else if active {
-            context.coordinator.update(source: source, size: size, environment: context.environment) {
-                [weak view] path in view?.fit(path)
+            context.coordinator.update(source: source, size: size, environment: context.environment,
+                                       contourPadding: config.contourPadding) { [weak view] path in
+                view?.fit(path)
             }
         } else {
             context.coordinator.cancel()

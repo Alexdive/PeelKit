@@ -21,15 +21,17 @@ final class OutlineObserver<Source: View> {
     private var renderer: ImageRenderer<Face>?
     private var subscription: AnyCancellable?
     private var pending: Task<Void, Never>?
+    private var contourPadding: CGFloat = 0
     private var apply: ((CGPath) -> Void)?
 
-    func update(source: Source, size: CGSize, environment: EnvironmentValues,
+    func update(source: Source, size: CGSize, environment: EnvironmentValues, contourPadding: CGFloat = 0,
                 apply: @escaping (CGPath) -> Void) {
         guard size.width.isFinite, size.height.isFinite, min(size.width, size.height) >= 12 else {
             cancel()
             apply(CGMutablePath())
             return
         }
+        self.contourPadding = contourPadding
         let face = Face(source: source, size: size, environment: environment)
         if let renderer, renderer.content.size == size {
             self.apply = apply
@@ -68,7 +70,8 @@ final class OutlineObserver<Source: View> {
         pending = Task { @MainActor [weak self] in
             if !immediately { try? await Task.sleep(for: .milliseconds(100)) }
             guard !Task.isCancelled, let self, let renderer = self.renderer else { return }
-            let path = AutomaticOutline.path(from: renderer.cgImage, size: renderer.content.size)
+            let path = AutomaticOutline.path(from: renderer.cgImage, size: renderer.content.size,
+                                             contourPadding: self.contourPadding)
             self.apply?(path)
             self.pending = nil
         }
@@ -76,8 +79,8 @@ final class OutlineObserver<Source: View> {
 }
 
 enum AutomaticOutline {
-    static func path(from image: CGImage?, size: CGSize) -> CGPath {
-        guard let image, let outline = FilmSilhouette.trace(image, size: size) else {
+    static func path(from image: CGImage?, size: CGSize, contourPadding: CGFloat = 0) -> CGPath {
+        guard let image, let outline = FilmSilhouette.trace(image, size: size, contourPadding: contourPadding) else {
             return CGPath(rect: CGRect(origin: .zero, size: size), transform: nil)
         }
         switch outline {

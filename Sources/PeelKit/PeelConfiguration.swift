@@ -31,6 +31,15 @@ public struct PeelConfiguration {
     /// clipping unchanged. The `clipping:` overload overrides this property.
     public var shape: AnyShape?
 
+    /// Expands the automatic outline in points to fit a single sheet around artwork.
+    ///
+    /// A positive value fills enclosed holes and joins nearby details across
+    /// gaps smaller than roughly twice the padding. It can extend the film
+    /// beyond the view without changing its layout or clipping the artwork.
+    /// Values above 16 use 16 points. Zero (the default), negative and
+    /// nonfinite values keep standard fitting. An explicit shape takes priority.
+    public var contourPadding: CGFloat
+
     /// The pull tab's side. The default is `.right`.
     public var tab: Tab
 
@@ -73,6 +82,7 @@ public struct PeelConfiguration {
     ///
     /// - Parameters:
     ///   - shape: A film-only outline. Leave it `nil` to follow visible content.
+    ///   - contourPadding: Extra space in points around automatically fitted artwork.
     ///   - tab: The physical side of the grip.
     ///   - dropBehavior: Whether a detached sheet settles or falls away.
     ///   - isEnabled: Whether the film is present.
@@ -82,6 +92,7 @@ public struct PeelConfiguration {
     ///   - onStatusChange: A main-actor callback for this sheet's status.
     public init(
         shape: (any Shape)? = nil,
+        contourPadding: CGFloat = 0,
         tab: Tab = .right,
         dropBehavior: DropBehavior = .keepOnScreen,
         isEnabled: Bool = true,
@@ -91,6 +102,7 @@ public struct PeelConfiguration {
         onStatusChange: (@MainActor (PeelStatus) -> Void)? = nil
     ) {
         self.shape = shape.map { AnyShape($0) }
+        self.contourPadding = contourPadding
         self.tab = tab
         self.dropBehavior = dropBehavior
         self.isEnabled = isEnabled
