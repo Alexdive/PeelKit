@@ -19,6 +19,10 @@ struct Uniforms {
     float unit;
     float grip;
     float fade;
+    float4 tint;
+    float4 stamp;        // signed UV scale and stamp center in material coordinates
+    float2 tilt;
+    float cellSize;      // zero for a single stamp
 };
 
 struct Surface {
@@ -73,8 +77,29 @@ float4 over(float4 under, float3 rgb, float opacity) {
     return float4(rgb * opacity, opacity) + under * (1.f - opacity);
 }
 
+// Shallow diffraction grooves split the reflected light into spectral bands.
+// The pattern lives on the material, so folds and changing light move the
+// colors across the stamp while its outline stays registered to the sheet.
+float3 foilLight(float2 uv, float3 ray, float2 tilt) {
+    float2 p = uv - .5f;
+    float slant = dot(p, float2(.88f, .48f)) + .22f * dot(p, p);
+    float angle = dot(ray.xy, float2(.63f, -.4f)) + dot(tilt, float2(.78f, .47f));
+    float phase = slant * 1.16f + angle + .54f;
+    float3 spectrum = .57f + .43f * cos(6.2831853f * (phase + float3(0.f, -.333f, .333f)));
+    float reflection = slant * 2.1f + angle - .14f;
+    float glint = powr(saturate(cos(6.2831853f * reflection)), 12.f);
+    float line = abs(fract(reflection + .33f) - .5f);
+    float streak = 1.f - smoothstep(.004f, .018f + fwidth(reflection), line);
+    // Fade out the fine ruling as the sheet turns edge-on or the stamp gets small.
+    float grooves = (p.y - p.x * .38f) * 40.f;
+    float grain = sin(6.2831853f * grooves) * (1.f - smoothstep(.18f, .45f, fwidth(grooves)));
+    float3 foil = mix(spectrum, float3(1.f, .99f, .96f), .08f + .8f * glint + .5f * streak);
+    return saturate(foil * (.96f + .055f * grain));
+}
+
 fragment float4 plastic(Surface in [[stage_in]], constant Uniforms &u [[buffer(1)]],
-                        texture2d<float> field [[texture(1)]]) {
+                        texture2d<float> field [[texture(1)]],
+                        texture2d<float> hologram [[texture(2)]]) {
     float body = bodyDistance(in.rest, u, field);
     float sd = filmDistance(in.rest, u, body);
     float soft = max(fwidth(sd), .001f) * .7f;
@@ -91,8 +116,27 @@ fragment float4 plastic(Surface in [[stage_in]], constant Uniforms &u [[buffer(1
 
     // Light blue absorption, an air gap, and a slightly milkier adhesive side.
     float4 color = float4(0.f, .29f, .71f, 1.f) * .028f;
+    color = over(color, saturate(u.tint.rgb), .42f * saturate(u.tint.a));
     float veil = mix(facing <= 0.f ? .085f : .06f, .045f, stuck);
     color = over(color, float3(1.f), veil);
+    float3 ray = reflect(-eye, n);
+    if (u.stamp.x != 0.f) {
+        constexpr sampler stampSampler(address::clamp_to_zero, filter::linear);
+        float2 local = in.rest - u.stamp.zw;
+        float strength = facing > 0.f ? .93f : .68f;
+        if (u.cellSize > 0.f) {
+            // Anchor the grid to the sheet. Opposite cells share the same
+            // texture, with an empty square at the center of the face.
+            float2 cell = floor(local / u.cellSize + .5f);
+            local -= cell * u.cellSize;
+            strength *= ((int(cell.x) + int(cell.y)) & 1) ? .68f : 0.f;
+        }
+        float2 uv = local * u.stamp.xy + .5f;
+        float alpha = hologram.sample(stampSampler, uv).r * (1.f - onTab);
+        // Run one continuous reflection across several copies, even at folds.
+        float2 lightUV = u.cellSize > 0.f ? in.rest / (5.f * u.cellSize) + .5f : uv;
+        color = over(color, foilLight(lightUV, ray, u.tilt), alpha * strength);
+    }
     color = over(color, float3(.93f, .94f, .96f), onTab * .6f);
 
     float2 g = (in.rest - float2(u.tabCenter + 8.5f * u.grip, 0.f)) / u.grip;
@@ -103,7 +147,7 @@ fragment float4 plastic(Surface in [[stage_in]], constant Uniforms &u [[buffer(1
 
     float mirror = mix(.07f, .045f, stuck);
     mirror = min(.5f, mirror + (1.f - mirror) * powr(saturate(1.f - abs(facing)), 4.f));
-    float light = roomLight(reflect(-eye, n), in.position.xy - mid, u.unit);
+    float light = roomLight(ray, in.position.xy - mid, u.unit);
     color = over(color, float3(light), mirror);
 
     // A soft light around the eye makes a narrow specular stripe on a bend.

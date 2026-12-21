@@ -74,7 +74,8 @@ private struct FilmMarker<Source: View>: UIViewRepresentable {
 
     func updateUIView(_ view: FilmAnchor, context: Context) {
         let active = phase == .active && !placement.isEmpty
-        view.configure(config: config, active: active, reduceMotion: reduceMotion)
+        view.configure(config: config, active: active, reduceMotion: reduceMotion,
+                       environment: context.environment)
         if let shape = config.shape {
             context.coordinator.cancel()
             view.fit(shape.path(in: CGRect(origin: .zero, size: size)).cgPath)

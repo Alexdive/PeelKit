@@ -2,6 +2,67 @@ import XCTest
 
 @MainActor
 final class PeelDemoUITests: XCTestCase {
+    func testFilmAppearancePreservesPartialPeel() {
+        let app = XCUIApplication()
+        app.launch()
+        let save = app.buttons["save"]
+        let film = app.buttons["film"]
+        expect(save, value: "Film attached")
+        let tab = save.coordinate(withNormalizedOffset: CGVector(dx: 1.055, dy: 0.5))
+        tab.press(forDuration: 0.08, thenDragTo: tab.withOffset(CGVector(dx: -126, dy: -24)),
+                  withVelocity: .slow, thenHoldForDuration: 0.25)
+        expect(save, value: "Film partly peeled")
+
+        let pattern = app.switches["Checkerboard"]
+        let cellSize = app.sliders["Cell size"]
+        let done = app.buttons["Done"]
+        film.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 4))
+        XCTAssertFalse(pattern.isEnabled)
+        XCTAssertFalse(cellSize.isEnabled)
+        let tintPicker = app.buttons["customTint"]
+        XCTAssertTrue(tintPicker.isHittable)
+        let initialTint = tintPicker.value as? String
+        app.buttons["Purple"].tap()
+        XCTAssertNotEqual(tintPicker.value as? String, initialTint)
+        app.buttons["Reef fish"].tap()
+        XCTAssertTrue(pattern.isEnabled)
+        done.tap()
+        expect(film, value: "Holographic stamp")
+        expect(save, value: "Film partly peeled")
+
+        film.tap()
+        XCTAssertTrue(app.buttons["Purple"].isSelected)
+        XCTAssertTrue(app.buttons["Reef fish"].isSelected)
+        pattern.tap()
+        expect(cellSize, value: "24 pt")
+        XCTAssertTrue(cellSize.isEnabled)
+        cellSize.adjust(toNormalizedSliderPosition: 1)
+        expect(cellSize, value: "48 pt")
+        done.tap()
+        expect(film, value: "Checkerboard")
+        expect(save, value: "Film partly peeled")
+
+        film.tap()
+        expect(cellSize, value: "48 pt")
+        cellSize.adjust(toNormalizedSliderPosition: 0)
+        expect(cellSize, value: "8 pt")
+        pattern.tap()
+        XCTAssertFalse(cellSize.isEnabled)
+        done.tap()
+        expect(film, value: "Holographic stamp")
+        expect(save, value: "Film partly peeled")
+
+        film.tap()
+        app.buttons["None"].tap()
+        XCTAssertFalse(pattern.isEnabled)
+        done.tap()
+        expect(film, value: "No stamp")
+        expect(save, value: "Film partly peeled")
+        save.tap()
+        expect(save, label: "Saved")
+    }
+
     func testImageRefitsForPaddingButKeepsPartialPeelWhenTiltChanges() {
         let app = XCUIApplication()
         app.launch()

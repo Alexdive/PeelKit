@@ -49,6 +49,57 @@ final class FilmMotionTests: XCTestCase {
         XCTAssertFalse(anchor.followsMotion)
     }
 
+    @MainActor
+    func testDetachedFoilKeepsTiltUntilTheSheetLeavesTheScreen() throws {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 440, height: 880))
+        let surface = FilmSurface.shared(in: host)
+        guard surface.device != nil else { throw XCTSkip("Requires Metal") }
+        surface.frame = host.bounds
+        let anchor = FilmAnchor(frame: CGRect(x: 110, y: 398, width: 220, height: 84))
+        host.addSubview(anchor)
+        anchor.fit(Capsule().path(in: anchor.bounds).cgPath)
+        let logo = try XCTUnwrap(UIImage(systemName: "sparkles"))
+        var config = PeelConfiguration(hologramImage: logo, respondsToDeviceMotion: true)
+        func prepare(reduceMotion: Bool = false) throws -> FilmRenderer.Sheet {
+            anchor.configure(config: config, active: true, reduceMotion: reduceMotion)
+            return try XCTUnwrap(anchor.prepare(in: surface))
+        }
+
+        let sheet = try prepare()
+        let film = sheet.film
+        XCTAssertTrue(film.grab(at: CGPoint(x: 342, y: 440)))
+        for frame in 1...62 {
+            let t = Double(frame) / 62
+            film.move(to: CGPoint(x: 342 - 217 * t, y: 440 - 290 * t))
+            film.advance(by: 1.0 / 60)
+        }
+        for _ in 0..<15 { film.advance(by: 1.0 / 60) }
+        XCTAssertEqual(film.phase, .loose)
+        XCTAssertTrue(try prepare() === sheet)
+        XCTAssertTrue(anchor.followsMotion, "A detached sheet can still be held")
+
+        film.drop()
+        for _ in 0..<240 { film.advance(by: 1.0 / 60) }
+        XCTAssertFalse(film.advance(by: 1.0 / 60))
+        anchor.center.y = -100
+        XCTAssertTrue(try prepare() === sheet)
+        XCTAssertTrue(anchor.followsMotion, "The sheet stays visible when the original view scrolls away")
+
+        _ = try prepare(reduceMotion: true)
+        XCTAssertFalse(anchor.followsMotion)
+        config.hologramImage = nil
+        _ = try prepare()
+        XCTAssertFalse(anchor.followsMotion)
+        config.hologramImage = logo
+        config.hologramLayout = .checkerboard()
+        config.dropBehavior = .fallOffscreen
+        _ = try prepare()
+        XCTAssertTrue(anchor.followsMotion)
+        for _ in 0..<120 where !film.isRemoved { film.advance(by: 1.0 / 60) }
+        XCTAssertTrue(film.isRemoved)
+        XCTAssertFalse(anchor.followsMotion)
+    }
+
     func testGravityTracksTheInterfaceInAllOrientations() {
         var filter = FlapMotionFilter()
         XCTAssertNil(filter.gravity(in: .portrait))

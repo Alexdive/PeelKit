@@ -12,11 +12,22 @@ Open [PeelDemo.xcodeproj](PeelDemo.xcodeproj), choose the **PeelDemo** scheme an
 
 For **Tilt to swing**, choose a signing team in the app target and run on a physical iPhone. Pull the fish’s left tab straight to the base of its tail, let go and tilt the phone. Use the switch below the fish (or in the menu for other examples) to compare the same flap with and without motion. The sample enables this option by default and includes the motion usage description. Reduce Motion disables the swing.
 
+## Try a holographic stamp
+
+Tap **Film** on any sample to open the settings sheet. Choose a tint or tap the rainbow ring to pick a custom color and opacity. Select **Reef fish** or **Sparkles** to add a stamp. Changes apply immediately, even during a partial peel. Tap **Done** or swipe down to return to the demo.
+
+With a stamp selected, turn on **Checkerboard** and drag **Cell size** from 8 to 48 pt. It starts at 24 pt. Smaller cells fit more copies. Turning off **Checkerboard** restores the single stamp. **None** removes the stamp, and the crossed circle clears the tint.
+
+For your own stamp, use **Film → Photos** and select a PNG with a transparent background. The stamp uses the image's alpha. A fully opaque image gives you a foil rectangle. The demo keeps the selection in memory for this session.
+
+On an iPhone with **Tilt to swing** enabled, select **Keep on screen** and peel the film all the way off. Let it settle at the bottom, then tilt your phone. The colors keep shifting while the sheet stays put. Try picking it up again. In the simulator, bend the film to change the angle of the reflection.
+
 ## Read and test the example
 
 - [DemoView.swift](PeelDemo/DemoView.swift) applies the modifier to each view and handles its status. The image example passes the slider value directly to `contourPadding`.
 - [SaveButton.swift](PeelDemo/SaveButton.swift) scales the film with its button during a press.
 - [TicketView.swift](PeelDemo/TicketView.swift) draws a notched outline that the film follows automatically.
 - [DemoControls.swift](PeelDemo/DemoControls.swift) changes the sample, contour padding, motion and drop settings.
+- [FilmSettingsSheet.swift](PeelDemo/FilmSettingsSheet.swift) edits the film tint, stamp and checkerboard layout shared by all examples.
 
 Press **⌘U** on an English-language iPhone simulator to run the [interaction tests](PeelDemoUITests/PeelDemoUITests.swift). The shared scheme runs and tests in Release so the physics solver is optimized. For breakpoints, choose **Edit Scheme → Run → Build Configuration → Debug**. The [package tests](../Tests) run separately from the **PeelKit** scheme.

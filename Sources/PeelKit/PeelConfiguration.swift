@@ -1,5 +1,6 @@
 import FilmPhysics
 import SwiftUI
+import UIKit
 
 /// Controls the outline, interaction and lifetime of one sheet of protective film.
 ///
@@ -10,6 +11,16 @@ import SwiftUI
 /// let film = PeelConfiguration(tab: .left, dropBehavior: .fallOffscreen)
 /// ```
 public struct PeelConfiguration {
+    /// How the foil artwork is arranged on the film.
+    public enum HologramLayout: Equatable, Sendable {
+        /// Fit one copy into the hologram frame.
+        case single
+
+        /// Alternate images and empty squares across the sheet, excluding the tab.
+        /// The square side is in points. It defaults to 24 and is limited to 8...256.
+        case checkerboard(cellSize: CGFloat = 24)
+    }
+
     /// The physical side of the face where the user starts peeling.
     ///
     /// These positions stay fixed when the layout direction changes.
@@ -40,6 +51,28 @@ public struct PeelConfiguration {
     /// nonfinite values keep standard fitting. An explicit shape takes priority.
     public var contourPadding: CGFloat
 
+    /// A translucent dye for the film. The default, `.clear`, keeps the original finish.
+    ///
+    /// Use a SwiftUI color's opacity to adjust its strength. Even at full strength
+    /// the view shows through. Changing the tint preserves the current peel.
+    public var tint: Color
+
+    /// An optional image whose alpha channel shapes a holographic foil stamp.
+    ///
+    /// Use a transparent logo or cutout. The stamp ignores the image's colors,
+    /// follows the sheet's folds and comes off with it. Opaque images make
+    /// rectangular stamps. Pass `nil` to remove the stamp without resetting the film.
+    public var hologramImage: UIImage?
+
+    /// Optional aspect-fit box for the stamp, in points from the top-left of
+    /// the fitted film body, excluding the tab. By default the stamp fits in
+    /// the central 70% of the body. Checkerboard layout ignores this frame.
+    public var hologramFrame: CGRect?
+
+    /// Draw one stamp or repeat the same image in a checkerboard pattern.
+    /// Changing the layout preserves the current peel.
+    public var hologramLayout: HologramLayout
+
     /// The pull tab's side. The default is `.right`.
     public var tab: Tab
 
@@ -57,12 +90,13 @@ public struct PeelConfiguration {
     /// Whether to request selection haptics as the user peels. Defaults to `true`.
     public var haptics: Bool
 
-    /// Lets a released, partially peeled flap swing with device tilt and movement.
+    /// Lets a released flap swing and a visible hologram change color with device motion.
     ///
     /// Defaults to `false`. Add `NSMotionUsageDescription` to the host app's
     /// Info.plist. If Reduce Motion is on or motion data is unavailable,
-    /// the flap keeps its usual downward gravity. Changing this flag preserves
-    /// the current peel. A held or fully detached sheet ignores device motion.
+    /// the flap keeps its usual downward gravity. With a ``hologramImage``, tilt
+    /// also shifts the foil colors after the sheet detaches, even at rest.
+    /// Changing this flag preserves the current peel. Motion never drives a drag or drop.
     public var respondsToDeviceMotion: Bool
 
     /// Change this value to replace the sheet on an unchanged face. Defaults to `0`.
@@ -83,16 +117,24 @@ public struct PeelConfiguration {
     /// - Parameters:
     ///   - shape: A film-only outline. Leave it `nil` to follow visible content.
     ///   - contourPadding: Extra space in points around automatically fitted artwork.
+    ///   - tint: A translucent film color. Use opacity to vary its strength.
+    ///   - hologramImage: An optional alpha mask for an iridescent stamp on the film.
+    ///   - hologramFrame: Optional stamp placement in the fitted film body's local points.
+    ///   - hologramLayout: A single stamp (default) or alternating copies across the film.
     ///   - tab: The physical side of the grip.
     ///   - dropBehavior: Whether a detached sheet settles or falls away.
     ///   - isEnabled: Whether the film is present.
     ///   - haptics: Whether to request tactile feedback during peeling.
-    ///   - respondsToDeviceMotion: Whether the free flap follows device motion after release.
+    ///   - respondsToDeviceMotion: Whether motion swings a free flap and lights a visible stamp.
     ///   - resetID: An optional manual reset counter for an unchanged outline.
     ///   - onStatusChange: A main-actor callback for this sheet's status.
     public init(
         shape: (any Shape)? = nil,
         contourPadding: CGFloat = 0,
+        tint: Color = .clear,
+        hologramImage: UIImage? = nil,
+        hologramFrame: CGRect? = nil,
+        hologramLayout: HologramLayout = .single,
         tab: Tab = .right,
         dropBehavior: DropBehavior = .keepOnScreen,
         isEnabled: Bool = true,
@@ -103,6 +145,10 @@ public struct PeelConfiguration {
     ) {
         self.shape = shape.map { AnyShape($0) }
         self.contourPadding = contourPadding
+        self.tint = tint
+        self.hologramImage = hologramImage
+        self.hologramFrame = hologramFrame
+        self.hologramLayout = hologramLayout
         self.tab = tab
         self.dropBehavior = dropBehavior
         self.isEnabled = isEnabled

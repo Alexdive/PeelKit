@@ -19,13 +19,24 @@ final class FilmRenderer {
         let viewBody: SIMD4<Float>
         let tab: SIMD4<Float>
         let finish: SIMD4<Float>
+        let tint: SIMD4<Float>
+        let stamp: SIMD4<Float>
+        let tilt: SIMD2<Float>
+        let cellSize: Float
 
-        init(size: CGSize, shape: FilmShape, fade: Float) {
+        @MainActor init(size: CGSize, sheet: Sheet) {
+            let shape = sheet.film.shape
             viewBody = SIMD4(Float(size.width), Float(size.height),
                              Float(shape.fieldSize.x), Float(shape.fieldSize.y))
             tab = SIMD4(Float(shape.tabCenter), Float(shape.tabHalfSize.x),
                         Float(shape.tabHalfSize.y), Float(shape.radius))
-            finish = SIMD4(Float(shape.blend), Float(shape.unit), Float(shape.grip), fade)
+            finish = SIMD4(Float(shape.blend), Float(shape.unit), Float(shape.grip), sheet.fade)
+            tint = sheet.tint
+            let scale = sheet.hologram?.uvScale ?? .zero
+            let center = sheet.hologram?.center ?? .zero
+            stamp = SIMD4(scale.x, scale.y, center.x, center.y)
+            tilt = sheet.tilt
+            cellSize = sheet.hologram?.cellSize ?? 0
         }
     }
 
@@ -41,12 +52,31 @@ final class FilmRenderer {
     final class Sheet {
         let film: Film
         var fade: Float
+        var tint = SIMD4<Float>.zero
+        var tilt = SIMD2<Float>.zero
+        private var hologramImage: UIImage?
+        private var hologramFrame: CGRect?
+        private var hologramLayout = PeelConfiguration.HologramLayout.single
+        private(set) var hologram: FilmHologram?
         fileprivate var field: MTLTexture?
         fileprivate var streams = [(vertices: MTLBuffer, indices: MTLBuffer)]()
 
         init(film: Film, fade: Float) {
             self.film = film
             self.fade = fade
+        }
+
+        func setHologram(_ image: UIImage?, frame: CGRect?, layout: PeelConfiguration.HologramLayout,
+                         device: MTLDevice) {
+            guard image !== hologramImage || frame != hologramFrame || layout != hologramLayout else { return }
+            let mask = image === hologramImage ? hologram?.mask : nil
+            hologramImage = image
+            hologramFrame = frame
+            hologramLayout = layout
+            hologram = image.flatMap {
+                FilmHologram(image: $0, frame: frame, layout: layout, shape: film.shape,
+                             device: device, reusing: mask)
+            }
         }
     }
 
@@ -170,9 +200,13 @@ final class FilmRenderer {
             encoder.setCullMode(.none)
             for sheet in sheets {
                 let buffers = sheet.streams[slot]
-                var uniforms = Uniforms(size: size, shape: sheet.film.shape, fade: sheet.fade)
+                var uniforms = Uniforms(size: size, sheet: sheet)
                 encoder.setVertexBuffer(buffers.vertices, offset: 0, index: 0)
                 encoder.setFragmentTexture(sheet.field, index: 1)
+                // Metal requires a valid binding even when the stamp branch is off.
+                if pipeline === plastic {
+                    encoder.setFragmentTexture(sheet.hologram?.mask ?? sheet.field, index: 2)
+                }
                 encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                 encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: sheet.film.triangles.count * 3,

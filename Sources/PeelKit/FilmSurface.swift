@@ -168,16 +168,17 @@ final class FilmSurface: MTKView, MTKViewDelegate {
         visible.removeAll(keepingCapacity: true)
         for anchor in anchors {
             guard let sheet = anchor.prepare(in: self) else { continue }
+            var gravity: SIMD3<Double>?
             if anchor.followsMotion && observingMotion {
                 let orientation = window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
-                let gravity = FilmMotion.shared.gravity(in: orientation, tab: sheet.film.shape.tab)
-                sheet.film.setFlapGravity(gravity)
-            } else {
-                sheet.film.setFlapGravity(nil)
+                gravity = FilmMotion.shared.gravity(in: orientation, tab: sheet.film.shape.tab)
             }
+            // Tilt lights any visible foil. Only a released flap accepts it as gravity.
+            sheet.tilt = gravity.map { SIMD2(Float($0.x), Float($0.y - 1)) } ?? .zero
+            sheet.film.setFlapGravity(gravity)
             sheet.fade = min(1, sheet.fade + Float(dt / 0.22))
             if sheet.film.advance(by: dt) || sheet.fade < 1 { moving = true }
-            if anchor.followsMotion && sheet.film.phase == .partial { needsMotion = true }
+            if anchor.followsMotion { needsMotion = true }
             visible.append(anchor)
             anchor.updateStatus(feedback: feedback)
         }

@@ -27,6 +27,8 @@ enum DemoSample: String, CaseIterable, Identifiable {
 
 struct DemoControls: View {
     @Binding var sample: DemoSample
+    @Binding var showingFilmSettings: Bool
+    let stampDescription: LocalizedStringKey
     @Binding var dropBehavior: PeelConfiguration.DropBehavior
     @Binding var respondsToDeviceMotion: Bool
     let reset: () -> Void
@@ -60,6 +62,17 @@ struct DemoControls: View {
             }
             .accessibilityIdentifier("samples")
             Spacer()
+            Button { showingFilmSettings = true } label: {
+                ViewThatFits(in: .horizontal) {
+                    Label("Film", systemImage: "paintpalette")
+                    Image(systemName: "paintpalette")
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel("Film")
+            .accessibilityValue(Text(stampDescription))
+            .accessibilityIdentifier("film")
             Button(action: reset) {
                 Label("Reset", systemImage: "arrow.counterclockwise")
                     .frame(minHeight: 44)

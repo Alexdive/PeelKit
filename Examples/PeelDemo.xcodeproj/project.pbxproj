@@ -17,6 +17,7 @@
 		B5DF128EC6F6E5E14A883D40 /* MorphLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2571CB6638B22DBD9136F8ED /* MorphLabel.swift */; };
 		CB05763922D7BC724C6F6BB0 /* SaveButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90643D85FC8D760E161DFC77 /* SaveButton.swift */; };
 		CB886CC519CD52D0C9DBD6C2 /* DemoControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E85705CEBF8BF88862A9400 /* DemoControls.swift */; };
+		CC68A738176B427A9176A0A1 /* FilmSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F019AB6E9684DC6ADA9E457 /* FilmSettingsSheet.swift */; };
 		E571A9B7BE8484486BDDF050 /* PeelKit in Frameworks */ = {isa = PBXBuildFile; productRef = F290D3568584241FC48F0C5A /* PeelKit */; };
 		FBBEBF1F9724BDA98E719D9E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 126541CC35BF4416C17F93D5 /* Foundation.framework */; };
 /* End PBXBuildFile section */
@@ -35,6 +36,7 @@
 		09C11F9AE99628E488649F01 /* TicketView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TicketView.swift; sourceTree = "<group>"; };
 		126541CC35BF4416C17F93D5 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		1E85705CEBF8BF88862A9400 /* DemoControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DemoControls.swift; sourceTree = "<group>"; };
+		1F019AB6E9684DC6ADA9E457 /* FilmSettingsSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FilmSettingsSheet.swift; sourceTree = "<group>"; };
 		2571CB6638B22DBD9136F8ED /* MorphLabel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MorphLabel.swift; sourceTree = "<group>"; };
 		2EEB9759671BF25AB2C8C52E /* PullCue.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PullCue.swift; sourceTree = "<group>"; };
 		324EE1AE272505162E566673 /* DemoView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DemoView.swift; sourceTree = "<group>"; };
@@ -71,6 +73,7 @@
 			isa = PBXGroup;
 			children = (
 				1E85705CEBF8BF88862A9400 /* DemoControls.swift */,
+				1F019AB6E9684DC6ADA9E457 /* FilmSettingsSheet.swift */,
 				324EE1AE272505162E566673 /* DemoView.swift */,
 				2571CB6638B22DBD9136F8ED /* MorphLabel.swift */,
 				492FB607D33D949557ACDACB /* PeelDemoApp.swift */,
@@ -229,6 +232,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CB886CC519CD52D0C9DBD6C2 /* DemoControls.swift in Sources */,
+				CC68A738176B427A9176A0A1 /* FilmSettingsSheet.swift in Sources */,
 				620C36C4490FCE3CCC5A40B9 /* DemoView.swift in Sources */,
 				B5DF128EC6F6E5E14A883D40 /* MorphLabel.swift in Sources */,
 				46B933481F7EFC7E0ACE6F46 /* PeelDemoApp.swift in Sources */,
@@ -267,7 +271,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Peel Demo";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Peel Demo uses device tilt and movement to swing partly peeled film.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Peel Demo uses device motion to swing partly peeled film and shift the colors of holographic stamps.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -434,7 +438,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Peel Demo";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Peel Demo uses device tilt and movement to swing partly peeled film.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Peel Demo uses device motion to swing partly peeled film and shift the colors of holographic stamps.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

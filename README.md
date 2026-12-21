@@ -93,6 +93,53 @@ PeelKit expands the visible artwork in a temporary mask, fills enclosed holes an
 
 Use artwork with a transparent background. An opaque background counts as part of the image. If separate pieces remain, PeelKit falls back to the view bounds. Pass an explicit `shape` when you need a specific outline.
 
+## Tint the film and add foil
+
+The `1.0.0` tag predates these options. Use a checkout that includes them.
+
+```swift
+import PeelKit
+import SwiftUI
+import UIKit
+
+struct FoilLabel: View {
+    var body: some View {
+        Text("Open")
+            .frame(width: 220, height: 84)
+            .background(.indigo, in: Capsule())
+            .foregroundStyle(.white)
+            .protectiveFilm(config: .init(
+                tint: .teal.opacity(0.6),
+                hologramImage: UIImage(systemName: "sparkles"),
+                hologramFrame: CGRect(x: 158, y: 19, width: 46, height: 46)
+            ))
+    }
+}
+```
+
+Use either option on its own. The tint stays translucent even at full strength. Replace the symbol with `UIImage(named: "Logo")` to stamp your artwork. The image's alpha controls the foil coverage. A transparent PNG preserves cutouts and soft edges, while an opaque photo produces a rectangle.
+
+The stamp fits inside `hologramFrame` without stretching. Measure the frame in points from the top left of the fitted film body, excluding the tab. Omit it to use the central 70% of the body. A left-hand tab keeps the image upright. The stamp bends, turns over and falls with the film. Change or clear the tint and stamp at any time without replacing the sheet.
+
+The colors shift with the viewing angle as you peel. Enable `respondsToDeviceMotion` with a motion usage description to shift them by tilting the phone. The foil keeps reacting while you hold, drop or pick up the detached sheet. Once it lands, tilting changes the colors without moving the sheet.
+
+### Repeat a stamp across the film
+
+Use `hologramLayout: .checkerboard(cellSize: 24)` to fill alternating squares with the same image. The grid follows the film through folds and drops, leaving the grip clear.
+
+```swift
+Text("Open")
+    .frame(width: 220, height: 84)
+    .background(.indigo, in: Capsule())
+    .foregroundStyle(.white)
+    .protectiveFilm(config: .init(
+        hologramImage: UIImage(systemName: "sparkles"),
+        hologramLayout: .checkerboard(cellSize: 24)
+    ))
+```
+
+The cell size is the side of one square in points. Smaller cells give you more copies. Each copy keeps its aspect ratio. The checkerboard ignores `hologramFrame` and leaves the center square empty. Switch back to `.single` to restore the original placement without resetting the peel.
+
 ## Change the outline and replace a discarded sheet
 
 This example uses a left-hand tab and lets the sheet fall away. The toggle changes the corners without changing the frame. PeelKit refits the film automatically. Only **Replace film** needs a manual reset.
@@ -143,7 +190,7 @@ Text("Lift the edge")
 
 On a physical device, peel about halfway and let go. Tilt the phone, move it sideways or twist your wrist. Only the free material swings. When motion is driving the flap, the bonded area stays put until the next pull. You can toggle the flag without resetting the sheet. Finger drags and both drop modes keep their usual behavior.
 
-PeelKit uses one shared [Core Motion](https://developer.apple.com/documentation/coremotion/getting-processed-device-motion-data) stream while a visible, active view has an opted-in, released flap. It processes samples on the device, ignores small fluctuations and stops updates when the last eligible flap goes away. If Reduce Motion is on, the usage description is missing or motion data is unavailable, the simulation uses normal downward gravity.
+PeelKit uses one shared [Core Motion](https://developer.apple.com/documentation/coremotion/getting-processed-device-motion-data) stream for active views that opt in and have a visible released flap or hologram. A detached hologram remains eligible until the sheet leaves the screen. Samples stay on the device. Updates stop when the last eligible sheet goes away. With Reduce Motion, missing hardware or a missing usage description, the film uses normal gravity and the stamp still changes color as you peel.
 
 ## Configure a sheet
 
@@ -153,11 +200,15 @@ Every [`PeelConfiguration`](Sources/PeelKit/PeelConfiguration.swift) argument is
 | --- | --- | --- |
 | `shape` | `nil` | Follow the visible silhouette, or pass a SwiftUI `Shape` for an exact path. |
 | `contourPadding` | `0` | Expand the automatic outline by up to 16 points and fill holes. Zero keeps standard fitting. Explicit shapes take priority. |
+| `tint` | `.clear` | Dye the film with a SwiftUI color. Its opacity adjusts the strength. |
+| `hologramImage` | `nil` | Use the alpha of a `UIImage` as a foil stamp. |
+| `hologramFrame` | `nil` | Fit the stamp into a local rectangle in points. Defaults to the central 70% of the body. |
+| `hologramLayout` | `.single` | Use one stamp or `.checkerboard(cellSize: 24)`. Sizes are limited to 8–256 pt. Nonfinite values use 24 pt. |
 | `tab` | `.right` | Place the grip on the physical right or left edge, independent of layout direction. |
 | `dropBehavior` | `.keepOnScreen` | Settle above the bottom safe area for pickup. Use `.fallOffscreen` to discard the sheet. |
 | `isEnabled` | `true` | Disabling discards the simulation. Re-enabling fits fresh film. |
 | `haptics` | `true` | Request selection feedback while peeling. |
-| `respondsToDeviceMotion` | `false` | Let a released, partly peeled flap respond to tilt and movement. Requires an app motion usage description. |
+| `respondsToDeviceMotion` | `false` | Swing a released flap and shift the colors of any visible stamp, including on a detached sheet. Requires an app motion usage description. |
 | `resetID` | `0` | Change this integer to replace a sheet on an unchanged face. Keep it stable during other updates. |
 | `onStatusChange` | `nil` | Receive the initial status and subsequent changes on the main actor. Consecutive identical states are suppressed. |
 

@@ -7,21 +7,35 @@ final class FilmAnchor: UIView {
     private weak var surface: FilmSurface?
     private var path: CGPath?
     private var config = PeelConfiguration()
+    private var filmTint = SIMD4<Float>.zero
     private var status: PeelStatus?
     private var feedbackStep = 0
     private var needsCut = true
     private var reduceMotion = false
+    private var faceIsVisible = false
     private(set) var active = false
     private(set) var sheet: FilmRenderer.Sheet?
-    private(set) var followsMotion = false
 
-    func configure(config: PeelConfiguration, active: Bool, reduceMotion: Bool) {
+    /// Reevaluate after each physics step so removal stops sampling on the same frame.
+    var followsMotion: Bool {
+        guard active, config.respondsToDeviceMotion, !reduceMotion, let sheet,
+              !sheet.film.isRemoved else { return false }
+        // Loose film has its own position, independent of the original view.
+        if sheet.film.phase == .loose { return sheet.hologram != nil }
+        let freeFlap = sheet.film.phase == .partial && !sheet.film.isHeld
+        return faceIsVisible && (freeFlap || sheet.hologram != nil)
+    }
+
+    func configure(config: PeelConfiguration, active: Bool, reduceMotion: Bool,
+                   environment: EnvironmentValues = .init()) {
         let reset = self.config.resetID != config.resetID
         if reset || (self.config.tab != config.tab && sheet?.film.phase != .loose && status != .removed) {
             surface?.cancel(self)
             needsCut = true
         }
         self.config = config
+        let color = config.tint.resolve(in: environment)
+        filmTint = SIMD4(color.red, color.green, color.blue, color.opacity)
         self.active = active
         self.reduceMotion = reduceMotion
         if !active { surface?.cancel(self) }
@@ -66,7 +80,7 @@ final class FilmAnchor: UIView {
     }
 
     func prepare(in room: FilmSurface) -> FilmRenderer.Sheet? {
-        followsMotion = false
+        faceIsVisible = false
         guard active, !bounds.isEmpty, let path else { return nil }
         let box = path.boundingBoxOfPath
         guard box.width.isFinite, box.height.isFinite, min(box.width, box.height) >= 12 else {
@@ -75,7 +89,8 @@ final class FilmAnchor: UIView {
         }
         let frame = convert(box, to: room)
         let center = CGPoint(x: frame.midX, y: frame.midY)
-        if !frame.intersects(room.bounds), needsCut { return nil }
+        faceIsVisible = frame.intersects(room.bounds)
+        if !faceIsVisible, needsCut { return nil }
         if needsCut {
             needsCut = false
             feedbackStep = 0
@@ -92,12 +107,15 @@ final class FilmAnchor: UIView {
             }
         }
         guard let sheet else { return nil }
-        followsMotion = config.respondsToDeviceMotion && !reduceMotion && frame.intersects(room.bounds)
-            && sheet.film.phase == .partial && !sheet.film.isHeld
+        sheet.tint = filmTint
+        if let device = room.device {
+            sheet.setHologram(config.hologramImage, frame: config.hologramFrame,
+                              layout: config.hologramLayout, device: device)
+        }
         if sheet.film.dropBehavior != config.dropBehavior {
             sheet.film.dropBehavior = config.dropBehavior
         }
-        if sheet.film.phase == .attached, !sheet.film.isHeld, !frame.intersects(room.bounds) {
+        if sheet.film.phase == .attached, !sheet.film.isHeld, !faceIsVisible {
             return nil
         }
         sheet.film.layout(center: center, scale: frame.width / box.width, room: room.bounds.size,

@@ -1,13 +1,15 @@
 import PeelKit
 import SwiftUI
 
-/// The examples share the menu settings, but each sheet reports its own status.
+/// The examples share the film settings, but each sheet reports its own status.
 struct DemoView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var sample = DemoSample.capsule
+    @State private var film = FilmAppearance()
+    @State private var showingFilmSettings = false
     @State private var dropBehavior: PeelConfiguration.DropBehavior = .keepOnScreen
     @State private var respondsToDeviceMotion = true
     @State private var resetID = 0
@@ -23,10 +25,14 @@ struct DemoView: View {
             if sample.showsTicket { ticket }
             if sample == .image { transparentImage }
         }
+        .padding(.bottom, showingFilmSettings && verticalSizeClass != .compact
+                 ? FilmSettingsSheet.compactHeight : 0)
+        .animation(reduceMotion ? nil : .smooth, value: showingFilmSettings)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.968, green: 0.972, blue: 0.982).ignoresSafeArea())
         .overlay(alignment: .top) {
-            DemoControls(sample: $sample, dropBehavior: $dropBehavior,
+            DemoControls(sample: $sample, showingFilmSettings: $showingFilmSettings,
+                         stampDescription: film.stampDescription, dropBehavior: $dropBehavior,
                          respondsToDeviceMotion: $respondsToDeviceMotion, reset: resetFilm)
         }
         .overlay(alignment: .bottom) {
@@ -36,6 +42,9 @@ struct DemoView: View {
                     .padding()
             }
         }
+        .sheet(isPresented: $showingFilmSettings) {
+            FilmSettingsSheet(film: $film)
+        }
         .onChange(of: sample) { isSaved = false }
         .task(id: isSaved) { await clearSaveConfirmation() }
     }
@@ -44,6 +53,12 @@ struct DemoView: View {
         Button { isSaved = true } label: {
             SaveButtonFace(sample: sample, isSaved: isSaved)
                 .protectiveFilm(config: .init(
+                    tint: film.tint,
+                    hologramImage: film.hologramImage,
+                    hologramFrame: sample == .circle
+                        ? CGRect(x: 35, y: 10, width: 26, height: 20)
+                        : CGRect(x: 158, y: 19, width: 46, height: 46),
+                    hologramLayout: film.hologramLayout,
                     dropBehavior: dropBehavior,
                     respondsToDeviceMotion: respondsToDeviceMotion,
                     resetID: resetID,
@@ -56,7 +71,7 @@ struct DemoView: View {
         .accessibilityIdentifier("save")
         // The pull tab stays on the physical right in both layout directions.
         .overlay(alignment: layoutDirection == .leftToRight ? .trailing : .leading) {
-            if buttonStatus == .attached && !sample.showsTicket { PullCue() }
+            if buttonStatus == .attached && !sample.showsTicket && !showingFilmSettings { PullCue() }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: buttonStatus)
     }
@@ -64,6 +79,10 @@ struct DemoView: View {
     private var ticket: some View {
         TicketView()
             .protectiveFilm(config: .init(
+                tint: film.tint,
+                hologramImage: film.hologramImage,
+                hologramFrame: CGRect(x: 16, y: 59, width: 44, height: 29),
+                hologramLayout: film.hologramLayout,
                 tab: .left,
                 dropBehavior: dropBehavior,
                 respondsToDeviceMotion: respondsToDeviceMotion,
@@ -88,6 +107,9 @@ struct DemoView: View {
                 .frame(maxWidth: 248)
                 .protectiveFilm(config: .init(
                     contourPadding: contourPadding,
+                    tint: film.tint,
+                    hologramImage: film.hologramImage,
+                    hologramLayout: film.hologramLayout,
                     tab: .left,
                     dropBehavior: dropBehavior,
                     respondsToDeviceMotion: respondsToDeviceMotion,
@@ -98,7 +120,9 @@ struct DemoView: View {
                 .accessibilityValue(Text(imageStatus.accessibilityDescription))
                 .accessibilityIdentifier("reefFish")
                 .padding(.horizontal, 56)
-            ImageControls(contourPadding: $contourPadding, respondsToDeviceMotion: $respondsToDeviceMotion)
+            if !showingFilmSettings || verticalSizeClass == .compact {
+                ImageControls(contourPadding: $contourPadding, respondsToDeviceMotion: $respondsToDeviceMotion)
+            }
         }
     }
 
