@@ -35,6 +35,13 @@ public extension View {
         }
     }
 
+    /// Stack individual sheets in peel order, outermost first. Each layer owns
+    /// its finish, callbacks, drop behavior and grip. Releasing one sheet unlocks
+    /// the next. Use stable array positions while a peel is in progress.
+    func protectiveFilm(layers: [PeelConfiguration]) -> some View {
+        background { FilmStack(source: self, layers: layers) }
+    }
+
     /// Clips the view and fits the film to the same shape in one call.
     ///
     /// This skips automatic sampling. The clip stays in place when film is
@@ -59,6 +66,42 @@ public extension View {
     }
 }
 
+private struct FilmStack<Source: View>: View {
+    let source: Source
+    let layers: [PeelConfiguration]
+    @State private var released: Set<Int> = []
+
+    var body: some View {
+        GeometryReader { geometry in
+            ForEach(layers.indices.reversed(), id: \.self) { i in
+                if layers[i].isEnabled {
+                    FilmMarker(source: source, config: configuration(at: i), size: geometry.size,
+                               placement: geometry.frame(in: .global),
+                               acceptsTouches: released.contains(i) || layers.indices.prefix(i).allSatisfy {
+                                   !layers[$0].isEnabled || released.contains($0)
+                               })
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
+    private func configuration(at index: Int) -> PeelConfiguration {
+        var config = layers[index]
+        let callback = config.onStatusChange
+        config.onStatusChange = { status in
+            switch status {
+            case .loose, .removed, .unavailable: released.insert(index)
+            case .attached, .partial, .peeling: released.remove(index)
+            case .held: break
+            }
+            callback?(status)
+        }
+        return config
+    }
+}
+
 private struct FilmMarker<Source: View>: UIViewRepresentable {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -68,11 +111,13 @@ private struct FilmMarker<Source: View>: UIViewRepresentable {
     // Observe movement while Metal is asleep. The anchor converts to its
     // actual UIKit host after layout, independent of the sampled outline.
     let placement: CGRect
+    var acceptsTouches = true
 
     func makeCoordinator() -> OutlineObserver<Source> { OutlineObserver() }
     func makeUIView(context: Context) -> FilmAnchor { FilmAnchor(frame: .zero) }
 
     func updateUIView(_ view: FilmAnchor, context: Context) {
+        view.acceptsTouches = acceptsTouches
         let active = phase == .active && !placement.isEmpty
         view.configure(config: config, active: active, reduceMotion: reduceMotion,
                        environment: context.environment)

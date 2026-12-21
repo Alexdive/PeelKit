@@ -4,7 +4,7 @@ Add peelable protective film to SwiftUI views on iOS 17 and later.
 
 ## Overview
 
-PeelKit 1.1.0 adds contour padding for transparent images, film tint, holographic stamps and optional device motion.
+PeelKit 1.1.0 adds contour padding for transparent images, film tint, holographic stamps and optional device motion. See <doc:FilmEffects> for layered reveals, interactive air bubbles, sound and adaptive haptics.
 
 Import `PeelKit` and apply the modifier to the finished face of a button, image or other SwiftUI view. PeelKit fits the film to the visible silhouette and leaves the original action in place.
 
@@ -40,7 +40,7 @@ In <doc:ConfigurationRecipes>, start with the ticket pair to share a preset, or 
 - Use `.protectiveFilm(clipping: Circle())` to apply one path to the content and film together.
 - Use `.protectiveFilm(config: .init(shape: Circle()))` to supply just the film outline. This is useful when the view contains video, UIKit content or complex transparency.
 
-Each modifier owns its own sheet. To replace one on an unchanged face, change ``PeelConfiguration/resetID``. To let the sheet drop away entirely, use `.fallOffscreen` for ``PeelConfiguration/dropBehavior``.
+Each single-film modifier owns its own sheet. For a stack, see <doc:FilmEffects>. To replace one on an unchanged face, change ``PeelConfiguration/resetID``. To let the sheet drop away entirely, use `.fallOffscreen` for ``PeelConfiguration/dropBehavior``.
 
 ### Tint the film and stamp a logo
 
@@ -61,7 +61,7 @@ Use ``PeelConfiguration/hologramFrame`` to place the stamp beside a label. By de
 
 Set ``PeelConfiguration/hologramLayout-swift.property`` to `.checkerboard(stampSize: 18, spacing: 48)` for 18 pt stamps spaced 48 pt apart, measured between centers in the same row. The next row is offset by half that distance. Changing the size keeps the grid fixed. The pattern ignores the single stamp's frame and stays clear of the tab. Switching back to `.single` restores the frame without replacing the sheet.
 
-The `.checkerboard(cellSize:)` shorthand from 1.1.0 still fits the stamp into 76% of a cell and places copies in alternating cells.
+The `.checkerboard(cellSize:)` shorthand fits the stamp into 76% of a cell and places copies in alternating cells.
 
 ### Let the free flap swing
 
@@ -87,10 +87,12 @@ Use ``PeelConfiguration/onStatusChange`` to react to a full peel. A detached she
 ### Recipes
 
 - <doc:ConfigurationRecipes>
+- <doc:FilmEffects>
 
 ### Apply the film
 
 - ``SwiftUICore/View/protectiveFilm(config:)``
+- ``SwiftUICore/View/protectiveFilm(layers:)``
 - ``SwiftUICore/View/protectiveFilm(clipping:config:)``
 
 ### Configure a sheet
@@ -110,7 +112,18 @@ Use ``PeelConfiguration/onStatusChange`` to react to a full peel. A detached she
 - ``PeelConfiguration/respondsToDeviceMotion``
 - ``PeelConfiguration/resetID``
 
+### Finish and artwork
+
+- ``PeelConfiguration/Material-swift.enum``
+- ``PeelConfiguration/Effects-swift.struct``
+- ``PeelConfiguration/StampStyle-swift.enum``
+- ``PeelConfiguration/tabImage``
+- ``PeelConfiguration/backImage``
+- ``PeelConfiguration/coverImage``
+- ``PhotoStamp``
+
 ### Observe interaction
 
 - ``PeelStatus``
 - ``PeelConfiguration/onStatusChange``
+- ``PeelConfiguration/onPeelProgress``

@@ -9,6 +9,8 @@ struct DemoView: View {
 
     @State private var sample = DemoSample.capsule
     @State private var film = FilmAppearance()
+    @State private var cardFilm = FilmAppearance.showcase
+    @State private var bubbleFilm = FilmAppearance(effects: [.adaptiveHaptics, .releaseHighlight, .bubbles])
     @State private var showingFilmSettings = false
     @State private var dropBehavior: PeelConfiguration.DropBehavior = .keepOnScreen
     @State private var respondsToDeviceMotion = true
@@ -19,20 +21,38 @@ struct DemoView: View {
     @State private var contourPadding: CGFloat = 9
     @State private var isSaved = false
 
+    private var selectedFilm: Binding<FilmAppearance> {
+        switch sample {
+        case .foilCard: $cardFilm
+        case .bubbleCard: $bubbleFilm
+        default: $film
+        }
+    }
+
     var body: some View {
         VStack(spacing: 56) {
             if sample.showsButton { saveButton }
             if sample.showsTicket { ticket }
             if sample == .image { transparentImage }
+            if sample == .bubbleCard {
+                BubbleCard(film: bubbleFilm, drop: dropBehavior, motion: respondsToDeviceMotion,
+                           reset: resetID, editing: showingFilmSettings)
+            }
+            if sample == .foilCard {
+                FoilCard(film: cardFilm, drop: dropBehavior, motion: respondsToDeviceMotion, reset: resetID)
+                    .id(cardFilm.layers)
+            }
         }
         .padding(.bottom, showingFilmSettings && verticalSizeClass != .compact
                  ? FilmSettingsSheet.compactHeight : 0)
-        .animation(reduceMotion ? nil : .smooth, value: showingFilmSettings)
+        // Apply the Bubble card's new position in one layout pass so its
+        // resting Metal overlay and grip move with the face.
+        .animation(reduceMotion || sample == .bubbleCard ? nil : .smooth, value: showingFilmSettings)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.968, green: 0.972, blue: 0.982).ignoresSafeArea())
         .overlay(alignment: .top) {
             DemoControls(sample: $sample, showingFilmSettings: $showingFilmSettings,
-                         stampDescription: film.stampDescription, dropBehavior: $dropBehavior,
+                         stampDescription: selectedFilm.wrappedValue.stampDescription, dropBehavior: $dropBehavior,
                          respondsToDeviceMotion: $respondsToDeviceMotion, reset: resetFilm)
         }
         .overlay(alignment: .bottom) {
@@ -43,7 +63,7 @@ struct DemoView: View {
             }
         }
         .sheet(isPresented: $showingFilmSettings) {
-            FilmSettingsSheet(film: $film)
+            FilmSettingsSheet(film: selectedFilm, isCard: sample == .foilCard)
         }
         .onChange(of: sample) { isSaved = false }
         .task(id: isSaved) { await clearSaveConfirmation() }
@@ -52,17 +72,12 @@ struct DemoView: View {
     private var saveButton: some View {
         Button { isSaved = true } label: {
             SaveButtonFace(sample: sample, isSaved: isSaved)
-                .protectiveFilm(config: .init(
-                    tint: film.tint,
-                    hologramImage: film.hologramImage,
-                    hologramFrame: sample == .circle
+                .protectiveFilm(config: film.configuration(
+                    frame: sample == .circle
                         ? CGRect(x: 35, y: 10, width: 26, height: 20)
                         : CGRect(x: 158, y: 19, width: 46, height: 46),
-                    hologramLayout: film.hologramLayout,
-                    dropBehavior: dropBehavior,
-                    respondsToDeviceMotion: respondsToDeviceMotion,
-                    resetID: resetID,
-                    onStatusChange: { buttonStatus = $0 }
+                    drop: dropBehavior, motion: respondsToDeviceMotion, reset: resetID,
+                    status: { buttonStatus = $0 }
                 ))
         }
         .buttonStyle(SavePressStyle(shape: sample.buttonShape))
@@ -78,16 +93,10 @@ struct DemoView: View {
 
     private var ticket: some View {
         TicketView()
-            .protectiveFilm(config: .init(
-                tint: film.tint,
-                hologramImage: film.hologramImage,
-                hologramFrame: CGRect(x: 16, y: 59, width: 44, height: 29),
-                hologramLayout: film.hologramLayout,
-                tab: .left,
-                dropBehavior: dropBehavior,
-                respondsToDeviceMotion: respondsToDeviceMotion,
-                resetID: resetID,
-                onStatusChange: { ticketStatus = $0 }
+            .protectiveFilm(config: film.configuration(
+                tab: .left, frame: CGRect(x: 16, y: 59, width: 44, height: 29),
+                drop: dropBehavior, motion: respondsToDeviceMotion, reset: resetID,
+                status: { ticketStatus = $0 }
             ))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Admit one")
@@ -105,17 +114,7 @@ struct DemoView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: 248)
-                .protectiveFilm(config: .init(
-                    contourPadding: contourPadding,
-                    tint: film.tint,
-                    hologramImage: film.hologramImage,
-                    hologramLayout: film.hologramLayout,
-                    tab: .left,
-                    dropBehavior: dropBehavior,
-                    respondsToDeviceMotion: respondsToDeviceMotion,
-                    resetID: resetID,
-                    onStatusChange: { imageStatus = $0 }
-                ))
+                .protectiveFilm(config: imageFilm)
                 .accessibilityLabel("Reef fish and bubbles")
                 .accessibilityValue(Text(imageStatus.accessibilityDescription))
                 .accessibilityIdentifier("reefFish")
@@ -124,6 +123,13 @@ struct DemoView: View {
                 ImageControls(contourPadding: $contourPadding, respondsToDeviceMotion: $respondsToDeviceMotion)
             }
         }
+    }
+
+    private var imageFilm: PeelConfiguration {
+        var config = film.configuration(tab: .left, drop: dropBehavior, motion: respondsToDeviceMotion,
+                                        reset: resetID, status: { imageStatus = $0 })
+        config.contourPadding = contourPadding
+        return config
     }
 
     private func resetFilm() {

@@ -1,6 +1,6 @@
 import simd
 
-/// Immutable material topology. A narrow margin outside the cut lets the shader
+/// Material topology. A narrow margin outside the cut lets the shader
 /// antialias the exact outline without showing the edges of the triangles.
 struct FilmMesh {
     struct Link {
@@ -10,13 +10,13 @@ struct FilmMesh {
     }
 
     let gap: Double
-    let rest: [SIMD2<Double>]
-    let solid: [Bool]
-    let initialGlue: [Double]
-    let triangles: [(Int, Int, Int)]
-    let links: [Link]
-    let bends: [(Int, Int, Int)]
-    let neighbors: [[Int]]
+    private(set) var rest: [SIMD2<Double>]
+    private(set) var solid: [Bool]
+    private(set) var initialGlue: [Double]
+    private(set) var triangles: [(Int, Int, Int)]
+    private(set) var links: [Link]
+    private(set) var bends: [(Int, Int, Int)]
+    private(set) var neighbors: [[Int]]
 
     init(shape: FilmShape) {
         let half = shape.halfSize
@@ -128,5 +128,46 @@ struct FilmMesh {
         self.links = links
         self.bends = bends
         self.neighbors = neighbors
+    }
+
+    /// Duplicate one column so there is neither a missing strip nor a tether
+    /// across the cut. Material coordinates and the rendered triangle count stay intact.
+    mutating func split(at seam: Double) -> (copies: [Int], tabSide: [Bool]) {
+        let copies = rest.indices.filter { rest[$0].x == seam }
+        let count = rest.count
+        let twin = Dictionary(uniqueKeysWithValues: copies.enumerated().map { ($1, count + $0) })
+        let tabSide = rest.map { $0.x > seam } + Array(repeating: true, count: copies.count)
+        func copy(_ i: Int) -> Int { twin[i] ?? i }
+        for i in copies {
+            rest.append(rest[i])
+            solid.append(solid[i])
+            initialGlue.append(0)
+        }
+        triangles = triangles.map { a, b, c in
+            tabSide[a] || tabSide[b] || tabSide[c] ? (copy(a), copy(b), copy(c)) : (a, b, c)
+        }
+        var splitLinks: [Link] = []
+        for link in links {
+            let a = link.a, b = link.b
+            if rest[a].x <= seam && rest[b].x <= seam { splitLinks.append(link) }
+            if rest[a].x >= seam && rest[b].x >= seam {
+                splitLinks.append(Link(a: copy(a), b: copy(b), length: link.length, tether: link.tether))
+            }
+        }
+        links = splitLinks
+        var splitBends: [(Int, Int, Int)] = []
+        for (a, b, c) in bends {
+            if max(rest[a].x, rest[b].x, rest[c].x) <= seam { splitBends.append((a, b, c)) }
+            if min(rest[a].x, rest[b].x, rest[c].x) >= seam { splitBends.append((copy(a), copy(b), copy(c))) }
+        }
+        bends = splitBends
+        let old = neighbors
+        neighbors = (Array(old.indices) + copies).enumerated().map { index, original in
+            if tabSide[index] {
+                return old[original].filter { rest[$0].x >= seam }.map(copy)
+            }
+            return old[original].filter { rest[$0].x <= seam }
+        }
+        return (copies, tabSide)
     }
 }

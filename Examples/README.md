@@ -1,6 +1,6 @@
 # PeelDemo
 
-The project links [PeelKit](../Package.swift) from the repository root. This checkout adds separate stamp size and spacing controls. The [1.1.0 sample](https://github.com/Alexdive/PeelKit/tree/1.1.0/Examples) has one cell size slider.
+The project links [PeelKit](../Package.swift) from the repository root. The demo includes independent stamp size and spacing controls, a layered **Foil card** and an interactive **Bubble card**.
 
 Open [PeelDemo.xcodeproj](PeelDemo.xcodeproj), choose the **PeelDemo** scheme and an iPhone simulator running iOS 17 or later, then press **⌘R**.
 
@@ -25,9 +25,30 @@ With a stamp selected, turn on **Checkerboard**. Try each slider while watching 
 
 Turn off **Checkerboard** to restore a single stamp. **None** removes the stamp, and the crossed circle clears the tint.
 
-For your own stamp, use **Film → Photos** and select a PNG with a transparent background. The stamp uses the image's alpha. A fully opaque image gives you a foil rectangle. The demo keeps the selection in memory for this session.
+Choose **Film → Photos** to load a transparent PNG or a photo with a distinct subject. Vision cuts out opaque photos on the device. If extraction fails, the previous stamp stays selected. The demo keeps the result in memory for this session.
 
 On an iPhone with **Tilt to swing** enabled, select **Keep on screen** and peel the film all the way off. Let it settle at the bottom, then tilt your phone. The colors keep shifting while the sheet stays put. Try picking it up again. In the simulator, bend the film to change the angle of the reflection.
+
+## Try the new effects
+
+Choose **Foil card** from the top-left menu. Tilt right or bend the right-hand tab to switch from a fish to its skeleton. Turn the sheet over to see the color print. Release it, then pull the left tab to reveal the card in color. The progress bar counts both sheets.
+
+Choose **Bubble card** for a single sheet over open water. Try these gestures on the largest pocket.
+
+- Slide slowly from clear film toward the pocket. Lift your finger and watch the dent stay in place.
+- Tap its center to push the whole pocket sideways.
+- Swipe briskly from outside one rim through the middle. The air separates on either side of the swipe. If a piece is large enough, you can cut it again with another swipe.
+- Drag the pieces together to merge them or to the edge to let the air out.
+
+Tilt your phone with **Tilt to swing** on to watch the reflections shift. **Reset** restores all three original bubbles. The right-hand tab still peels the film.
+
+Open **Film → Effects** to customize the sample. The Foil card and Bubble card each keep their own settings.
+
+- Pick a material and stamp style. Try **Embossed** with **Brushed silver**.
+- Set **Films** to 1–3 on the card. Changes to the count reset the stack. Turn off **Reveal in color** to leave the card in color throughout.
+- Compare **Adaptive haptics** on slow and fast peels. **Peeling sound** starts off.
+- Enable **Air bubbles** to merge or vent the bubbles. Enable **Smooth back down** and guide a partial peel back to its grip.
+- Try a sharp fold with **Permanent creases**. With **Tear on a fast pull**, yank the tab quickly and grab the other half at the center seam. **Leave VOID imprint** keeps the decorative print until you reset.
 
 ## Use these settings in your app
 
@@ -49,6 +70,8 @@ The [configuration recipes](../Sources/PeelKit/PeelKit.docc/ConfigurationRecipes
 - [SaveButton.swift](PeelDemo/SaveButton.swift) scales the film with its button during a press.
 - [TicketView.swift](PeelDemo/TicketView.swift) draws a notched outline that the film follows automatically.
 - [DemoControls.swift](PeelDemo/DemoControls.swift) changes the sample, contour padding, motion and drop settings.
-- [FilmSettingsSheet.swift](PeelDemo/FilmSettingsSheet.swift) edits the film tint, stamp and checkerboard layout shared by all examples.
+- [FilmSettingsSheet.swift](PeelDemo/FilmSettingsSheet.swift) edits the film tint, stamp and checkerboard layout for the selected example.
+- [EffectControls.swift](PeelDemo/EffectControls.swift) groups surface, feedback and interaction settings.
+- [FoilCard.swift](PeelDemo/FoilCard.swift) layers sheets over a grayscale cover and reports total progress.
 
 Press **⌘U** on an English-language iPhone simulator to run the [interaction tests](PeelDemoUITests/PeelDemoUITests.swift). The shared scheme runs and tests in Release so the physics solver is optimized. For breakpoints, choose **Edit Scheme → Run → Build Configuration → Debug**. The [package tests](../Tests) run separately from the **PeelKit** scheme.

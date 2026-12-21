@@ -88,6 +88,29 @@ public struct PeelConfiguration {
     /// Changing the layout preserves the current peel.
     public var hologramLayout: HologramLayout
 
+    /// The film's optical finish and flexibility. Defaults to clear plastic.
+    public var material: Material
+
+    /// Additional optical, tactile and physical effects. All are off by default.
+    public var effects: Effects
+
+    /// How to render the front hologram image.
+    public var stampStyle: StampStyle
+
+    /// Full-color print fitted to the reverse side. Visible when the film turns over.
+    public var backImage: UIImage?
+
+    /// Artwork on the grip in place of the ridges. Use a small icon with clear margins.
+    public var tabImage: UIImage?
+
+    /// Cover the fitted body with an image that disappears where adhesive releases.
+    /// Supply the covered version here and put the revealed content in the SwiftUI view.
+    public var coverImage: UIImage?
+
+    /// Fraction of initially bonded vertices now released, from zero to one.
+    /// Delivered at most once per frame. Smoothing the sheet down can decrease this value.
+    public var onPeelProgress: (@MainActor (Double) -> Void)?
+
     /// The pull tab's side. The default is `.right`.
     public var tab: Tab
 
@@ -102,10 +125,10 @@ public struct PeelConfiguration {
     /// Disabling discards the sheet. Re-enabling fits a fresh one.
     public var isEnabled: Bool
 
-    /// Whether to request selection haptics as the user peels. Defaults to `true`.
+    /// Whether to request tactile feedback as the user peels. Defaults to `true`.
     public var haptics: Bool
 
-    /// Lets a released flap swing and a visible hologram change color with device motion.
+    /// Lets motion swing a released flap and shift reflections on foil and air pockets.
     ///
     /// Defaults to `false`. Add `NSMotionUsageDescription` to the host app's
     /// Info.plist. If Reduce Motion is on or motion data is unavailable,
@@ -136,13 +159,20 @@ public struct PeelConfiguration {
     ///   - hologramImage: An optional alpha mask for an iridescent stamp on the film.
     ///   - hologramFrame: Optional stamp placement in the fitted film body's local points.
     ///   - hologramLayout: A single stamp (default) or alternating copies across the film.
+    ///   - material: Optical finish and flexibility of the film.
+    ///   - effects: Independent features such as glitter, bubbles or sound.
+    ///   - stampStyle: Rainbow, angle-dependent or embossed stamp.
+    ///   - backImage: Full-color artwork on the reverse.
+    ///   - tabImage: Custom grip artwork.
+    ///   - coverImage: Temporary artwork over the backing.
     ///   - tab: The physical side of the grip.
     ///   - dropBehavior: Whether a detached sheet settles or falls away.
     ///   - isEnabled: Whether the film is present.
     ///   - haptics: Whether to request tactile feedback during peeling.
-    ///   - respondsToDeviceMotion: Whether motion swings a free flap and lights a visible stamp.
+    ///   - respondsToDeviceMotion: Whether motion swings a free flap and shifts reflections on the film.
     ///   - resetID: An optional manual reset counter for an unchanged outline.
     ///   - onStatusChange: A main-actor callback for this sheet's status.
+    ///   - onPeelProgress: Reports the fraction of adhesive released.
     public init(
         shape: (any Shape)? = nil,
         contourPadding: CGFloat = 0,
@@ -150,13 +180,20 @@ public struct PeelConfiguration {
         hologramImage: UIImage? = nil,
         hologramFrame: CGRect? = nil,
         hologramLayout: HologramLayout = .single,
+        material: Material = .clear,
+        effects: Effects = [],
+        stampStyle: StampStyle = .holographic,
+        backImage: UIImage? = nil,
+        tabImage: UIImage? = nil,
+        coverImage: UIImage? = nil,
         tab: Tab = .right,
         dropBehavior: DropBehavior = .keepOnScreen,
         isEnabled: Bool = true,
         haptics: Bool = true,
         respondsToDeviceMotion: Bool = false,
         resetID: Int = 0,
-        onStatusChange: (@MainActor (PeelStatus) -> Void)? = nil
+        onStatusChange: (@MainActor (PeelStatus) -> Void)? = nil,
+        onPeelProgress: (@MainActor (Double) -> Void)? = nil
     ) {
         self.shape = shape.map { AnyShape($0) }
         self.contourPadding = contourPadding
@@ -164,6 +201,13 @@ public struct PeelConfiguration {
         self.hologramImage = hologramImage
         self.hologramFrame = hologramFrame
         self.hologramLayout = hologramLayout
+        self.material = material
+        self.effects = effects
+        self.stampStyle = stampStyle
+        self.backImage = backImage
+        self.tabImage = tabImage
+        self.coverImage = coverImage
+        self.onPeelProgress = onPeelProgress
         self.tab = tab
         self.dropBehavior = dropBehavior
         self.isEnabled = isEnabled

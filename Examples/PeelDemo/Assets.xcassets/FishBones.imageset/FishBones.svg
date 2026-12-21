@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 176" width="272" height="176">
+  <g fill="#FFF" fill-rule="evenodd">
+    <path d="M9 95Q30 51 81 38Q101 86 75 136Q37 129 12 108L39 104Z M41 81a13 13 0 1 0 26 0a13 13 0 1 0-26 0Z"/>
+    <path d="M199 91L261 42Q245 92 261 144L199 102Z"/>
+    <circle cx="21" cy="22" r="7"/><circle cx="43" cy="42" r="10"/>
+  </g>
+  <g fill="none" stroke="#FFF" stroke-linecap="round" stroke-width="11">
+    <path d="M68 93Q127 85 220 97"/>
+    <path d="M94 90Q123 70 105 34M92 94Q118 114 95 144"/>
+    <path d="M120 89Q150 64 133 30M116 92Q142 117 120 148"/>
+    <path d="M146 92Q174 66 160 43M142 92Q164 112 147 140"/>
+    <path d="M170 94Q189 81 184 63M167 96Q188 106 173 125"/>
+  </g>
+</svg>

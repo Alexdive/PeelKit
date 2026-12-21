@@ -5,12 +5,14 @@ enum DemoSample: String, CaseIterable, Identifiable {
     case capsule = "Capsule"
     case rounded = "Rounded rectangle"
     case circle = "Circle"
+    case foilCard = "Foil card"
+    case bubbleCard = "Bubble card"
     case ticket = "Ticket"
     case image = "Transparent image"
     case pair = "Two views"
 
     var id: Self { self }
-    var showsButton: Bool { self != .ticket && self != .image }
+    var showsButton: Bool { self == .capsule || self == .rounded || self == .circle || self == .pair }
     var showsTicket: Bool { self == .ticket || self == .pair }
 
     var symbol: String {
@@ -18,6 +20,8 @@ enum DemoSample: String, CaseIterable, Identifiable {
         case .capsule: "capsule"
         case .rounded: "rectangle"
         case .circle: "circle"
+        case .foilCard: "rectangle.portrait.on.rectangle.portrait"
+        case .bubbleCard: "bubbles.and.sparkles"
         case .ticket: "ticket"
         case .image: "fish"
         case .pair: "rectangle.stack"

@@ -49,6 +49,36 @@ struct FilmHologram {
         let pixels = min(512 / max(size.width, size.height), bodyScale * 3)
         let width = max(1, Int(ceil(size.width * pixels)))
         let height = max(1, Int(ceil(size.height * pixels)))
+        guard let texture = FilmTexture.make(image, width: width, height: height, alphaOnly: true, device: device) else {
+            return nil
+        }
+        mask = texture
+    }
+}
+
+/// Cache prints by image identity. Like foil masks, they are rasterized just
+/// once and keep their original orientation when the sheet bends.
+@MainActor
+final class FilmTexture {
+    private var source: UIImage?
+    private(set) var texture: MTLTexture?
+    private(set) var aspect: Float = 1
+
+    func update(_ image: UIImage?, device: MTLDevice) {
+        guard image !== source else { return }
+        source = image
+        texture = nil
+        guard let image else { return }
+        let size = image.size
+        guard min(size.width, size.height) > 0, size.width.isFinite, size.height.isFinite else { return }
+        aspect = Float(size.width / size.height)
+        let density = min(3, 1024 / max(size.width, size.height))
+        texture = Self.make(image, width: max(1, Int(ceil(size.width * density))),
+                            height: max(1, Int(ceil(size.height * density))), alphaOnly: false, device: device)
+    }
+
+    static func make(_ image: UIImage, width: Int, height: Int,
+                     alphaOnly: Bool, device: MTLDevice) -> MTLTexture? {
         guard let context = CGContext(data: nil, width: width, height: height,
                                       bitsPerComponent: 8, bytesPerRow: width * 4,
                                       space: CGColorSpaceCreateDeviceRGB(),
@@ -60,20 +90,22 @@ struct FilmHologram {
         UIGraphicsPushContext(context)
         image.draw(in: CGRect(x: 0, y: 0, width: width, height: height))
         UIGraphicsPopContext()
-        let rgba = data.assumingMemoryBound(to: UInt8.self)
-        let alpha = withExtendedLifetime(context) {
-            (0..<(width * height)).map { rgba[4 * $0 + 3] }
-        }
-        guard alpha.contains(where: { $0 > 0 }) else { return nil }
-
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .r8Unorm, width: width, height: height, mipmapped: false
+            pixelFormat: alphaOnly ? .r8Unorm : .rgba8Unorm, width: width, height: height, mipmapped: false
         )
         descriptor.usage = .shaderRead
         descriptor.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-        texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
-                        withBytes: alpha, bytesPerRow: width)
-        mask = texture
+        let region = MTLRegionMake2D(0, 0, width, height)
+        defer { withExtendedLifetime(context) {} }
+        if alphaOnly {
+            let rgba = data.assumingMemoryBound(to: UInt8.self)
+            let alpha = (0..<(width * height)).map { rgba[4 * $0 + 3] }
+            guard alpha.contains(where: { $0 > 0 }) else { return nil }
+            texture.replace(region: region, mipmapLevel: 0, withBytes: alpha, bytesPerRow: width)
+        } else {
+            texture.replace(region: region, mipmapLevel: 0, withBytes: data, bytesPerRow: context.bytesPerRow)
+        }
+        return texture
     }
 }

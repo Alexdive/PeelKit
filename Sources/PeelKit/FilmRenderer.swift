@@ -1,3 +1,4 @@
+import SwiftUI
 import FilmPhysics
 import MetalKit
 
@@ -13,6 +14,7 @@ final class FilmRenderer {
         let point: SIMD4<Float>
         let normal: SIMD4<Float>
         let rest: SIMD2<Float>
+        let history: SIMD2<Float>
     }
 
     private struct Uniforms {
@@ -23,6 +25,13 @@ final class FilmRenderer {
         let stamp: SIMD4<Float>
         let tilt: SIMD2<Float>
         let spacing: Float
+        let material: UInt32
+        let alternate: SIMD4<Float>
+        let options: SIMD4<UInt32>
+        let prints: SIMD4<Float>
+        let backing: SIMD4<Float>
+        let body: SIMD4<Float>
+        var bubbleCount: UInt32 = 0
 
         @MainActor init(size: CGSize, sheet: Sheet) {
             let shape = sheet.film.shape
@@ -37,12 +46,51 @@ final class FilmRenderer {
             stamp = SIMD4(scale.x, scale.y, center.x, center.y)
             tilt = sheet.tilt
             spacing = sheet.hologram?.spacing ?? 0
+            material = UInt32(sheet.material.rawValue)
+            let alternateScale = sheet.alternate?.uvScale ?? .zero
+            let alternateCenter = sheet.alternate?.center ?? .zero
+            alternate = SIMD4(alternateScale.x, alternateScale.y, alternateCenter.x, alternateCenter.y)
+            options = SIMD4(sheet.effects.contains(.glitter) ? 1 : 0, sheet.effects.contains(.releaseHighlight) ? 1 : 0,
+                            sheet.embossed ? 1 : 0, sheet.effects.contains(.creases) ? 1 : 0)
+            prints = SIMD4(sheet.back.texture == nil ? 0 : sheet.back.aspect, sheet.tabPrint.texture == nil ? 0 : sheet.tabPrint.aspect,
+                           sheet.cover.texture == nil ? 0 : 1, sheet.seal.texture == nil ? 0 : 1)
+            backing = sheet.film.backing
+            body = SIMD4(Float(shape.size.width), Float(shape.size.height), shape.tab == .left ? -1 : 1,
+                         sheet.film.phase == .partial ? 1 : 0)
         }
+    }
+
+    /// Mirrors AirPocket in Film.metal. Keep the stable slot in w as an
+    /// outline seed even when the visible list shrinks after a merge.
+    private struct AirPocket {
+        var lobe = SIMD4<Float>.zero
+        var shape = matrix_identity_float2x2
+        var pressure = SIMD2<Float>.zero
+    }
+
+    private var air: [AirPocket] = []
+
+    private func bindAir(_ bubbles: FilmBubbles, to encoder: MTLRenderCommandEncoder) -> UInt32 {
+        air.removeAll(keepingCapacity: true)
+        for (i, var pocket) in bubbles.renderedPockets.enumerated() where pocket.z > 0 {
+            pocket.w = Float(i)
+            air.append(AirPocket(lobe: pocket, shape: bubbles.transform(i), pressure: bubbles.pressure(i)))
+        }
+        let count = UInt32(air.count)
+        // Metal still requires a valid buffer binding when the count is zero.
+        if air.isEmpty { air.append(AirPocket()) }
+        air.withUnsafeBytes { bytes in
+            if let address = bytes.baseAddress {
+                encoder.setFragmentBytes(address, length: bytes.count, index: 2)
+            }
+        }
+        return count
     }
 
     private let device: MTLDevice
     private let queue: MTLCommandQueue
     private let plastic: MTLRenderPipelineState
+    private let backing: MTLRenderPipelineState
     private let shadow: MTLRenderPipelineState
     private let blur: MTLRenderPipelineState
     private let composite: MTLRenderPipelineState
@@ -54,6 +102,20 @@ final class FilmRenderer {
         var fade: Float
         var tint = SIMD4<Float>.zero
         var tilt = SIMD2<Float>.zero
+        var material = PeelConfiguration.Material.clear
+        var effects: PeelConfiguration.Effects = []
+        var bubbles = FilmBubbles()
+        let back = FilmTexture()
+        let tabPrint = FilmTexture()
+        let cover = FilmTexture()
+        let seal = FilmTexture()
+        private(set) var embossed = false
+        private(set) var alternate: FilmHologram?
+        private var alternateImage: UIImage?
+        private static let voidPrint = PeelConfiguration.artwork {
+            Text("VOID").font(.system(size: 17, weight: .black, design: .monospaced))
+                .tracking(1).foregroundColor(.white)
+        }
         private var hologramImage: UIImage?
         private var hologramFrame: CGRect?
         private var hologramLayout = PeelConfiguration.HologramLayout.single
@@ -64,6 +126,41 @@ final class FilmRenderer {
         init(film: Film, fade: Float) {
             self.film = film
             self.fade = fade
+        }
+
+        func configure(_ config: PeelConfiguration, device: MTLDevice) {
+            material = config.material
+            effects = config.effects
+            film.bendResistance = material.bendResistance
+            film.allowsReattachment = effects.contains(.reattachment)
+            film.allowsTearing = effects.contains(.tear)
+            film.recordsCreases = effects.contains(.creases)
+            bubbles.update(enabled: effects.contains(.bubbles), film: film)
+            back.update(config.backImage, device: device)
+            tabPrint.update(config.tabImage, device: device)
+            cover.update(config.coverImage, device: device)
+            seal.update(effects.contains(.tamperSeal) ? Self.voidPrint : nil, device: device)
+            var next: UIImage?
+            embossed = false
+            switch config.stampStyle {
+            case .holographic: break
+            case .embossed: embossed = true
+            case .flip(let alternate): if config.hologramImage != nil { next = alternate }
+            }
+            if next !== alternateImage || hologramFrame != config.hologramFrame || hologramLayout != config.hologramLayout {
+                let mask = next === alternateImage ? alternate?.mask : nil
+                alternateImage = next
+                alternate = next.flatMap {
+                    FilmHologram(image: $0, frame: config.hologramFrame, layout: config.hologramLayout,
+                                 shape: film.shape, device: device, reusing: mask)
+                }
+            }
+            setHologram(config.hologramImage, frame: config.hologramFrame, layout: config.hologramLayout, device: device)
+        }
+
+        var respondsToLight: Bool {
+            hologram != nil || material != .clear || effects.contains(.glitter)
+                || (film.phase != .loose && bubbles.hasAir)
         }
 
         func setHologram(_ image: UIImage?, frame: CGRect?, layout: PeelConfiguration.HologramLayout,
@@ -110,6 +207,7 @@ final class FilmRenderer {
             color.destinationAlphaBlendFactor = .oneMinusSourceAlpha
             return try device.makeRenderPipelineState(descriptor: descriptor)
         }
+        backing = try pipeline("backingVertex", "backingColor", .bgra8Unorm, blend: true)
         plastic = try pipeline("filmVertex", "plastic", .bgra8Unorm, blend: true)
         shadow = try pipeline("shadowVertex", "shadowMask", .r8Unorm, blend: true)
         blur = try pipeline("screenVertex", "blurMask", .r8Unorm, blend: false)
@@ -165,7 +263,8 @@ final class FilmRenderer {
         let output = vertices.contents().bindMemory(to: Vertex.self, capacity: p.count)
         for i in p.indices {
             output[i] = Vertex(point: SIMD4(SIMD3<Float>(p[i]), adhesion[i]),
-                               normal: SIMD4(n[i], 0), rest: SIMD2<Float>(rest[i]))
+                               normal: SIMD4(n[i], film.crease[i]), rest: SIMD2<Float>(rest[i]),
+                               history: SIMD2(film.lifted[i] ? 1 : 0, 0))
         }
         let faces = film.triangles
         let destination = indices.contents().bindMemory(to: UInt16.self, capacity: faces.count * 3)
@@ -199,13 +298,23 @@ final class FilmRenderer {
             encoder.setRenderPipelineState(pipeline)
             encoder.setCullMode(.none)
             for sheet in sheets {
+                if pipeline === backing {
+                    if sheet.cover.texture == nil && sheet.seal.texture == nil { continue }
+                } else if sheet.film.isRemoved { continue }
                 let buffers = sheet.streams[slot]
                 var uniforms = Uniforms(size: size, sheet: sheet)
                 encoder.setVertexBuffer(buffers.vertices, offset: 0, index: 0)
                 encoder.setFragmentTexture(sheet.field, index: 1)
                 // Metal requires a valid binding even when the stamp branch is off.
                 if pipeline === plastic {
+                    uniforms.bubbleCount = bindAir(sheet.bubbles, to: encoder)
                     encoder.setFragmentTexture(sheet.hologram?.mask ?? sheet.field, index: 2)
+                    encoder.setFragmentTexture(sheet.alternate?.mask ?? sheet.field, index: 3)
+                    encoder.setFragmentTexture(sheet.back.texture ?? sheet.field, index: 4)
+                    encoder.setFragmentTexture(sheet.tabPrint.texture ?? sheet.field, index: 5)
+                } else if pipeline === backing {
+                    encoder.setFragmentTexture(sheet.cover.texture ?? sheet.field, index: 2)
+                    encoder.setFragmentTexture(sheet.seal.texture ?? sheet.field, index: 3)
                 }
                 encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                 encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
@@ -246,6 +355,7 @@ final class FilmRenderer {
         encoder.setRenderPipelineState(composite)
         encoder.setFragmentTexture(masks[0], index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        surface(encoder, backing)
         surface(encoder, plastic)
         encoder.endEncoding()
         commands.present(drawable)

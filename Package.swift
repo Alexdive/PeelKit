@@ -7,7 +7,7 @@ let package = Package(
     products: [.library(name: "PeelKit", targets: ["PeelKit"])],
     targets: [
         .target(name: "FilmPhysics"),
-        .target(name: "PeelKit", dependencies: ["FilmPhysics"], resources: [.copy("Shaders")]),
+        .target(name: "PeelKit", dependencies: ["FilmPhysics"], resources: [.copy("Shaders"), .copy("Sounds")]),
         .testTarget(name: "FilmPhysicsTests", dependencies: ["FilmPhysics"]),
         .testTarget(name: "PeelKitTests", dependencies: ["PeelKit", "FilmPhysics"])
     ]

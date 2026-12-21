@@ -18,6 +18,9 @@
 		CB05763922D7BC724C6F6BB0 /* SaveButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90643D85FC8D760E161DFC77 /* SaveButton.swift */; };
 		CB886CC519CD52D0C9DBD6C2 /* DemoControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E85705CEBF8BF88862A9400 /* DemoControls.swift */; };
 		CC68A738176B427A9176A0A1 /* FilmSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F019AB6E9684DC6ADA9E457 /* FilmSettingsSheet.swift */; };
+		5E1A9CD372981D8E04A18CF1 /* FoilCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D862FF2C80EC34B4CE8D9E1 /* FoilCard.swift */; };
+		5E1A9CD372981D8E04A18CF3 /* BubbleCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D862FF2C80EC34B4CE8D9E3 /* BubbleCard.swift */; };
+		5E1A9CD372981D8E04A18CF2 /* EffectControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D862FF2C80EC34B4CE8D9E2 /* EffectControls.swift */; };
 		E571A9B7BE8484486BDDF050 /* PeelKit in Frameworks */ = {isa = PBXBuildFile; productRef = F290D3568584241FC48F0C5A /* PeelKit */; };
 		FBBEBF1F9724BDA98E719D9E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 126541CC35BF4416C17F93D5 /* Foundation.framework */; };
 /* End PBXBuildFile section */
@@ -37,6 +40,9 @@
 		126541CC35BF4416C17F93D5 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		1E85705CEBF8BF88862A9400 /* DemoControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DemoControls.swift; sourceTree = "<group>"; };
 		1F019AB6E9684DC6ADA9E457 /* FilmSettingsSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FilmSettingsSheet.swift; sourceTree = "<group>"; };
+		4D862FF2C80EC34B4CE8D9E1 /* FoilCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoilCard.swift; sourceTree = "<group>"; };
+		4D862FF2C80EC34B4CE8D9E3 /* BubbleCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleCard.swift; sourceTree = "<group>"; };
+		4D862FF2C80EC34B4CE8D9E2 /* EffectControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EffectControls.swift; sourceTree = "<group>"; };
 		2571CB6638B22DBD9136F8ED /* MorphLabel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MorphLabel.swift; sourceTree = "<group>"; };
 		2EEB9759671BF25AB2C8C52E /* PullCue.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PullCue.swift; sourceTree = "<group>"; };
 		324EE1AE272505162E566673 /* DemoView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DemoView.swift; sourceTree = "<group>"; };
@@ -74,6 +80,9 @@
 			children = (
 				1E85705CEBF8BF88862A9400 /* DemoControls.swift */,
 				1F019AB6E9684DC6ADA9E457 /* FilmSettingsSheet.swift */,
+				4D862FF2C80EC34B4CE8D9E1 /* FoilCard.swift */,
+				4D862FF2C80EC34B4CE8D9E3 /* BubbleCard.swift */,
+				4D862FF2C80EC34B4CE8D9E2 /* EffectControls.swift */,
 				324EE1AE272505162E566673 /* DemoView.swift */,
 				2571CB6638B22DBD9136F8ED /* MorphLabel.swift */,
 				492FB607D33D949557ACDACB /* PeelDemoApp.swift */,
@@ -233,6 +242,9 @@
 			files = (
 				CB886CC519CD52D0C9DBD6C2 /* DemoControls.swift in Sources */,
 				CC68A738176B427A9176A0A1 /* FilmSettingsSheet.swift in Sources */,
+				5E1A9CD372981D8E04A18CF1 /* FoilCard.swift in Sources */,
+				5E1A9CD372981D8E04A18CF3 /* BubbleCard.swift in Sources */,
+				5E1A9CD372981D8E04A18CF2 /* EffectControls.swift in Sources */,
 				620C36C4490FCE3CCC5A40B9 /* DemoView.swift in Sources */,
 				B5DF128EC6F6E5E14A883D40 /* MorphLabel.swift in Sources */,
 				46B933481F7EFC7E0ACE6F46 /* PeelDemoApp.swift in Sources */,
@@ -271,7 +283,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Peel Demo";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Peel Demo uses device motion to swing partly peeled film and shift the colors of holographic stamps.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Tilting your device swings partly peeled film and shifts reflections on foil and trapped air bubbles.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -438,7 +450,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Peel Demo";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Peel Demo uses device motion to swing partly peeled film and shift the colors of holographic stamps.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Tilting your device swings partly peeled film and shifts reflections on foil and trapped air bubbles.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

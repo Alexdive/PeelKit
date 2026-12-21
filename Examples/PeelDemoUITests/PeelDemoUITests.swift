@@ -2,6 +2,97 @@ import XCTest
 
 @MainActor
 final class PeelDemoUITests: XCTestCase {
+    func testBubbleCardSupportsBubbleDragsPeelingAndReset() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["samples"].tap()
+        app.buttons["Bubble card"].tap()
+        let card = app.descendants(matching: .any)["bubbleCard"].firstMatch
+        expect(card, value: "Film attached")
+        XCTAssertGreaterThan(card.frame.width, 244)
+        XCTAssertGreaterThan(card.frame.height, 168)
+        let bubble = card.coordinate(withNormalizedOffset: CGVector(dx: 0.24, dy: 0.38))
+        let small = card.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.238))
+        let center = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let edge = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.02))
+        // A split and a center tap must leave the sheet attached.
+        let entry = card.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.376))
+        let exit = card.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.376))
+        entry.press(forDuration: 0.12, thenDragTo: exit, withVelocity: .fast, thenHoldForDuration: 0.1)
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.68, dy: 0.665)).tap()
+        expect(card, value: "Film attached")
+        app.buttons["reset"].tap()
+        expect(card, value: "Film attached")
+        // Start on clear film. A sweep toward the pocket should leave the tab alone.
+        let approach = card.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.38))
+        let near = card.coordinate(withNormalizedOffset: CGVector(dx: 0.36, dy: 0.38))
+        approach.press(forDuration: 0.1, thenDragTo: near, withVelocity: .slow, thenHoldForDuration: 0.2)
+        expect(card, value: "Film attached")
+        // Combine two bubbles, pick up the larger pocket and vent it without peeling.
+        bubble.press(forDuration: 0.1, thenDragTo: small)
+        small.press(forDuration: 0.1, thenDragTo: center)
+        center.press(forDuration: 0.1, thenDragTo: edge)
+        expect(card, value: "Film attached")
+        // Styling a stationary film moves the card above the sheet and back.
+        // The grip needs to follow both moves before the next drag.
+        app.buttons["film"].tap()
+        app.buttons["Purple"].tap()
+        app.buttons["Done"].tap()
+        let tab = card.coordinate(withNormalizedOffset: CGVector(dx: 1.14, dy: 0.5))
+        tab.press(forDuration: 0.12, thenDragTo: center, withVelocity: .slow, thenHoldForDuration: 0.2)
+        expect(card, value: "Film partly peeled")
+        app.buttons["reset"].tap()
+        expect(card, value: "Film attached")
+    }
+
+    func testFoilCardReleasesLayersInOrderAndResets() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["samples"].tap()
+        app.buttons["Foil card"].tap()
+        let card = app.descendants(matching: .any)["foilCard"].firstMatch
+        expect(card, value: "0 of 2 removed")
+        let right = card.coordinate(withNormalizedOffset: CGVector(dx: 1.075, dy: 0.5))
+        let left = card.coordinate(withNormalizedOffset: CGVector(dx: -0.075, dy: 0.5))
+        func pull(_ point: XCUICoordinate, _ dx: CGFloat) {
+            point.press(forDuration: 0.12, thenDragTo: point.withOffset(CGVector(dx: dx, dy: -310)),
+                        withVelocity: .slow, thenHoldForDuration: 0.4)
+        }
+        pull(left, 240)
+        expect(card, value: "0 of 2 removed")
+        pull(right, -265)
+        expect(card, value: "1 of 2 removed")
+        pull(left, 265)
+        expect(card, value: "2 of 2 removed")
+        app.buttons["reset"].tap()
+        expect(card, value: "0 of 2 removed")
+    }
+
+    func testEffectControlsCanBeCombinedAndReopened() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["film"].tap()
+        app.buttons["Reef fish"].tap()
+        app.buttons["effects"].tap()
+        let glitter = app.switches["Glitter"].firstMatch
+        XCTAssertTrue(glitter.waitForExistence(timeout: 4))
+        glitter.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        expect(glitter, value: "1")
+        let bubbles = app.switches["Air bubbles"].firstMatch
+        if !bubbles.isHittable { app.swipeUp() }
+        bubbles.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        expect(bubbles, value: "1")
+        app.navigationBars["Effects"].buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+        // The recognizer that observes swipes must still let a normal tap through.
+        let button = app.buttons["save"]
+        button.tap()
+        expect(button, label: "Saved")
+        app.buttons["film"].tap()
+        app.buttons["effects"].tap()
+        expect(glitter, value: "1")
+    }
+
     func testFilmAppearancePreservesPartialPeel() throws {
         let app = XCUIApplication()
         app.launch()

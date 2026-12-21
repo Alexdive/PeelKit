@@ -68,7 +68,36 @@ public final class Film {
 
     private typealias Point = SIMD3<Double>
     private typealias Plane = SIMD2<Double>
-    private let mesh: FilmMesh
+    private var mesh: FilmMesh
+    package var bendResistance = 1.0 {
+        didSet { if oldValue != bendResistance { still = 0 } }
+    }
+    package var allowsTearing = false
+    package var allowsReattachment = false
+    package var recordsCreases = false
+    package private(set) var crease: [Float]
+    package private(set) var lifted: [Bool]
+    package var progress: Double { 1 - Double(glued) / Double(max(1, initialGlued)) }
+    package var hasTorn: Bool { !tabSide.isEmpty }
+    /// Backing transform in room points, independent of the moving sheet.
+    package var backing: SIMD4<Float> {
+        SIMD4(Float(center.x), Float(center.y), Float(shape.tab == .left ? -scale : scale), Float(scale))
+    }
+    package func isBonded(at point: SIMD2<Double>) -> Bool {
+        guard shape.bodyDistance(point) < 0, glued > 0 else { return false }
+        if phase == .attached { return true }
+        let nearest = mesh.rest.indices.min {
+            simd_distance_squared(mesh.rest[$0], point) < simd_distance_squared(mesh.rest[$1], point)
+        }
+        return nearest.map { glue[$0] > 0 } ?? false
+    }
+    private var tabSide: [Bool] = []
+    private var discardedTab = false
+    private var smoothing = false
+    private var grabStart = Plane.zero
+    private var maximumExcursion = 0.0
+    private var holdingFragment: Bool { hasTorn && held.map { tabSide[$0] } == true }
+
     private var velocity: [Point]
     private var previous: [Point]
     private var anchors: [Point]
@@ -102,6 +131,8 @@ public final class Film {
         let mesh = FilmMesh(shape: shape)
         self.mesh = mesh
         let count = mesh.rest.count
+        crease = .init(repeating: 0, count: count)
+        lifted = .init(repeating: false, count: count)
         glue = mesh.initialGlue
         initialGlued = mesh.initialGlue.filter { $0 == 1 }.count
         glued = initialGlued
@@ -128,6 +159,13 @@ public final class Film {
         let origin = Plane(center.x, center.y)
         let size = Plane(room.width, room.height)
         if size != self.room || bottomInset != self.bottomInset {
+            if discardedTab {
+                // A fragment that fell away must stay outside a taller window.
+                for i in positions.indices where tabSide[i] {
+                    positions[i].y = size.y + 2
+                    anchors[i] = positions[i]
+                }
+            }
             if glued == 0, !isHeld, dropBehavior == .keepOnScreen {
                 moveWithFloor(to: size, bottomInset: bottomInset)
             }
@@ -136,13 +174,19 @@ public final class Film {
             impactTime = 0
             still = 0
         }
-        guard glued > 0, origin != self.center || scale != self.scale else { return }
+        guard origin != self.center || scale != self.scale else { return }
+        if glued == 0 {
+            // A residual seal still follows the view after the sheet falls away.
+            self.center = origin
+            self.scale = scale
+            return
+        }
         // A layout jump must move the loose tab along with its backing.
         // Otherwise it puts enough tension on the glue to start a peel.
         if origin != self.center {
             let shift = Point(origin - self.center, 0)
-            for i in positions.indices { positions[i] += shift }
-            hand += shift
+            for i in positions.indices where !hasTorn || !tabSide[i] { positions[i] += shift }
+            if !holdingFragment { hand += shift }
         }
         self.center = origin
         self.scale = scale
@@ -155,7 +199,7 @@ public final class Film {
     private func moveWithFloor(to size: Plane, bottomInset: Double) {
         var lower = Plane(repeating: -Double.infinity)
         var upper = Plane(repeating: Double.infinity)
-        for i in positions.indices where mesh.solid[i] {
+        for i in positions.indices where mesh.solid[i] && !(discardedTab && tabSide[i]) {
             let p = positions[i]
             let projection = 1 - p.z / Self.camera
             let extent = (size * 0.5 - 2) * projection
@@ -165,13 +209,13 @@ public final class Film {
         }
         let desired = (size - room) * Plane(0.5, 1) + Plane(0, self.bottomInset - bottomInset)
         let shift = Point(simd_clamp(desired, lower, simd_max(lower, upper)), 0)
-        for i in positions.indices { positions[i] += shift }
+        for i in positions.indices where !discardedTab || !tabSide[i] { positions[i] += shift }
     }
 
     private func updateAnchors() {
         let stretch = Plane(shape.tab == .left ? -scale : scale, scale)
         for i in anchors.indices {
-            anchors[i] = Point(center + mesh.rest[i] * stretch, 0)
+            if !discardedTab || !tabSide[i] { anchors[i] = Point(center + mesh.rest[i] * stretch, 0) }
         }
     }
 
@@ -232,6 +276,9 @@ public final class Film {
         held = point
         target = Plane(location.x, location.y)
         finger = target
+        grabStart = target
+        maximumExcursion = 0
+        smoothing = false
         hand = positions[point]
         offset = screen(hand) - target
         lift = hand.z
@@ -242,14 +289,102 @@ public final class Film {
 
     /// Sets the drag target in surface points. The solver moves the grip toward it.
     public func move(to location: CGPoint) {
-        target = simd_clamp(Plane(location.x, location.y), .zero, room)
+        guard let held else { return }
+        let next = simd_clamp(Plane(location.x, location.y), .zero, room)
+        if !hasTorn, glued > 0 {
+            let lag = simd_distance(next, finger)
+            let pullingAway = simd_distance(next, grabStart) > simd_distance(target, grabStart)
+            if allowsTearing, pullingAway, !smoothing, lag > max(24, 30 * shape.grip),
+               simd_distance(next, grabStart) > shape.halfSize.x * 0.55,
+               mesh.rest[held].x > 0 {
+                tear()
+            } else if allowsReattachment, phase == .partial {
+                smooth(toward: next)
+            }
+        }
+        target = next
         still = 0
     }
 
     /// Releases the active grip, preserving momentum and any remaining adhesive.
     public func drop() {
         held = nil
+        smoothing = false
         still = 0
+    }
+
+    /// Sweep toward the original tab. Only material behind the finger is
+    /// rebonded. The grip itself always remains loose for the next pull.
+    private func smooth(toward next: Plane) {
+        let sign = shape.tab == .left ? -1.0 : 1.0
+        let x = (next.x - center.x) * sign / max(0.001, scale)
+        let grip = center + Plane((shape.tabCenter + 7 * shape.grip) * sign * scale, 0)
+        maximumExcursion = max(maximumExcursion, simd_distance(target, grip))
+        guard abs(next.y - center.y) <= shape.halfSize.y + 12,
+              simd_distance(next, grip) + 8 < maximumExcursion,
+              (next.x - target.x) * sign >= -1 else {
+            smoothing = false
+            return
+        }
+        smoothing = true
+        let finished = simd_distance(next, grip) < max(16, 16 * shape.grip)
+        for i in glue.indices where mesh.initialGlue[i] > 0 && (finished || mesh.rest[i].x <= x) {
+            if glue[i] == 0 { glued += 1 }
+            glue[i] = 1
+            positions[i] = anchors[i]
+            velocity[i] = .zero
+            tug[i] = 0
+        }
+        if finished || glued == initialGlued {
+            drop()
+            for i in positions.indices {
+                positions[i] = anchors[i]
+                if mesh.initialGlue[i] == 0 { positions[i].z = 0.6 }
+                velocity[i] = .zero
+            }
+        }
+        rebuildFixedPoints()
+    }
+
+    private func rebuildFixedPoints() {
+        for i in fixed.indices {
+            fixed[i] = glue[i] == 1 && mesh.neighbors[i].allSatisfy { glue[$0] == 1 }
+        }
+    }
+
+    /// Split the original sheet once. Release the pulled half and leave an
+    /// unglued lip on the other half that can be picked up independently.
+    private func tear() {
+        guard let seam = mesh.rest.map(\.x).min(by: { abs($0) < abs($1) }),
+              glue.indices.contains(where: { glue[$0] > 0 && mesh.rest[$0].x < seam }),
+              glue.indices.contains(where: { glue[$0] > 0 && mesh.rest[$0].x > seam }) else { return }
+        let split = mesh.split(at: seam)
+        tabSide = split.tabSide
+        for i in split.copies {
+            positions.append(positions[i])
+            anchors.append(anchors[i])
+            previous.append(previous[i])
+            velocity.append(velocity[i])
+            normals.append(normals[i])
+            pressure.append(0)
+            crease.append(crease[i])
+            lifted.append(true)
+            glue.append(0)
+            fixed.append(false)
+            landed.append(false)
+            tug.append(0)
+        }
+        for i in positions.indices {
+            tug[i] = 0
+            if mesh.rest[i].x >= seam && glue[i] > 0 {
+                glue[i] = 0
+                glued -= 1
+                lifted[i] = true
+                if !tabSide[i] { positions[i].z += shape.grip * 3 }
+            }
+        }
+        smoothing = false
+        rebuildFixedPoints()
     }
 
     /// Apparent gravity in screen coordinates, in g. A change wakes a resting flap.
@@ -283,6 +418,15 @@ public final class Film {
             isRemoved = true
             return false
         }
+        if hasTorn, !discardedTab, dropBehavior == .fallOffscreen, !holdingFragment,
+           positions.indices.allSatisfy({ !tabSide[$0] || screen(positions[$0]).y > room.y }) {
+            discardedTab = true
+            for i in positions.indices where tabSide[i] {
+                fixed[i] = true
+                anchors[i] = positions[i]
+                velocity[i] = .zero
+            }
+        }
         updateSurface()
         if isAtRest {
             for i in velocity.indices { velocity[i] = .zero }
@@ -308,7 +452,7 @@ public final class Film {
                 continue
             }
             let n = Point(normals[i])
-            var v = velocity[i] + (glue[i] == 0 ? freeFall : down)
+            var v = velocity[i] + (glue[i] == 0 && (!hasTorn || !tabSide[i]) ? freeFall : down)
             v = (v - n * (simd_dot(v, n) * faceDrag)) * edgeDrag
             let speed = simd_length(v)
             if speed > 5200 { v *= 5200 / speed }
@@ -334,7 +478,7 @@ public final class Film {
 
         // The distance constraints distribute a point's impact through the
         // whole sheet. Absorb that rebound briefly, even between contacts.
-        if glued == 0, !isHeld, dropBehavior == .keepOnScreen {
+        if (glued == 0 || hasTorn), !isHeld, dropBehavior == .keepOnScreen {
             impactTime = landed.contains(true) ? 0.095 : max(0, impactTime - dt)
         }
         // Keep the sheet free to tip and slide while dissipating upward motion.
@@ -352,12 +496,13 @@ public final class Film {
         still = fastestSquared < 36 ? still + dt : 0
         // Tilting can swing the free material, but only a new pull should
         // break the remaining adhesive while motion is driving the flap.
-        if glued > 0, flapGravity == nil { peel(dt) }
+        if glued > 0, flapGravity == nil, !smoothing, !holdingFragment { peel(dt) }
     }
 
     private func followFinger(_ point: Int, _ dt: Double) {
         finger += (target - finger) * (1 - exp(-dt / 0.012))
-        lift += (30 * shape.unit - lift) * (1 - exp(-dt / 0.07))
+        let desiredLift = smoothing ? 0.6 : 30 * shape.unit
+        lift += (desiredLift - lift) * (1 - exp(-dt / 0.07))
         offset *= exp(-dt / 0.08)
         let mid = room * 0.5
         let xy = mid + (finger + offset - mid) * (1 - lift / Self.camera)
@@ -366,7 +511,7 @@ public final class Film {
 
         // Pulling beyond the available length tugs on the glue. Project twice
         // against the remaining anchors to let the grip glide between rows.
-        if glued > 0 {
+        if glued > 0, !holdingFragment {
             for i in tug.indices { tug[i] = 0 }
             for _ in 0..<2 {
                 for i in glue.indices where glue[i] > 0 {
@@ -412,7 +557,7 @@ public final class Film {
             let wb = fixed[b] || b == held ? 0.0 : 1.0
             let wc = fixed[c] || c == held ? 0.0 : 1.0
             guard wa + wb + wc > 0 else { continue }
-            let k = 1 / (wb + (wa + wc) * 0.25 + 0.05)
+            let k = bendResistance / (wb + (wa + wc) * 0.25 + 0.05)
             let correction = (positions[b] - (positions[a] + positions[c]) * 0.5) * k
             positions[b] -= correction * wb
             positions[a] += correction * (wa * 0.5)
@@ -432,7 +577,7 @@ public final class Film {
                 p.x = min(mid.x + extent.x, max(mid.x - extent.x, p.x))
                 p.y = max(mid.y - extent.y, p.y)
                 let floor = mid.y + extent.y - bottomInset * projection
-                if hasFloor && p.y > floor {
+                if hasFloor && p.y > floor && !(hasTorn && tabSide[i] && dropBehavior == .fallOffscreen) {
                     landed[i] = true
                     p.y = floor
                 }
@@ -462,7 +607,10 @@ public final class Film {
                 for neighbor in mesh.neighbors[i] { fixed[neighbor] = false }
             }
             glue[i] = Double(Float(max(0, strength - 60 * (pull - 1) * dt)))
-            if glue[i] == 0 { glued -= 1 }
+            if glue[i] == 0 {
+                glued -= 1
+                lifted[i] = true
+            }
         }
     }
 
@@ -483,6 +631,12 @@ public final class Film {
             let n = Point(normals[i])
             let length = simd_length(n)
             if length > 0 { normals[i] = SIMD3<Float>(n / length) }
+        }
+        if recordsCreases && isHeld {
+            for (a, b, c) in mesh.bends where glue[b] == 0 {
+                let turn = 1 - simd_dot(normals[a], normals[c])
+                crease[b] = max(crease[b], min(1, max(0, (turn - 0.32) * 1.4)))
+            }
         }
     }
 }

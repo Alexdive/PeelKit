@@ -10,8 +10,11 @@ final class FilmAnchor: UIView {
     private var filmTint = SIMD4<Float>.zero
     private var status: PeelStatus?
     private var feedbackStep = 0
+    private var releaseFeedback = ReleaseFeedback()
+    private var reportedProgress: Double?
+    var acceptsTouches = true
     private var needsCut = true
-    private var reduceMotion = false
+    private(set) var reduceMotion = false
     private var faceIsVisible = false
     private(set) var active = false
     private(set) var sheet: FilmRenderer.Sheet?
@@ -21,9 +24,9 @@ final class FilmAnchor: UIView {
         guard active, config.respondsToDeviceMotion, !reduceMotion, let sheet,
               !sheet.film.isRemoved else { return false }
         // Loose film has its own position, independent of the original view.
-        if sheet.film.phase == .loose { return sheet.hologram != nil }
+        if sheet.film.phase == .loose { return sheet.respondsToLight }
         let freeFlap = sheet.film.phase == .partial && !sheet.film.isHeld
-        return faceIsVisible && (freeFlap || sheet.hologram != nil)
+        return faceIsVisible && (freeFlap || sheet.respondsToLight)
     }
 
     func configure(config: PeelConfiguration, active: Bool, reduceMotion: Bool,
@@ -94,6 +97,8 @@ final class FilmAnchor: UIView {
         if needsCut {
             needsCut = false
             feedbackStep = 0
+            releaseFeedback = ReleaseFeedback()
+            reportedProgress = nil
             let tab: FilmShape.Tab = config.tab == .right ? .right : .left
             let cut: FilmShape?
             if path == Capsule(style: .circular).path(in: box).cgPath {
@@ -109,8 +114,7 @@ final class FilmAnchor: UIView {
         guard let sheet else { return nil }
         sheet.tint = filmTint
         if let device = room.device {
-            sheet.setHologram(config.hologramImage, frame: config.hologramFrame,
-                              layout: config.hologramLayout, device: device)
+            sheet.configure(config, device: device)
         }
         if sheet.film.dropBehavior != config.dropBehavior {
             sheet.film.dropBehavior = config.dropBehavior
@@ -123,18 +127,24 @@ final class FilmAnchor: UIView {
         return sheet
     }
 
-    func updateStatus(feedback: UISelectionFeedbackGenerator) {
+    func updateStatus(feedback: FilmFeedback, time: CFTimeInterval) {
         guard let film = sheet?.film else { return }
         report(PeelStatus(film))
+        if let progress = config.onPeelProgress, reportedProgress != film.progress {
+            reportedProgress = film.progress
+            progress(film.progress)
+        }
         if film.isRemoved {
-            // Keep the fitted path but release the simulation, buffers and texture.
-            sheet = nil
+            // A VOID imprint is still visible on its backing until the next reset.
+            if !config.effects.contains(.tamperSeal) { sheet = nil }
             return
         }
         let step = 6 * (film.initialGlued - film.glued) / max(film.initialGlued, 1)
-        if step > feedbackStep {
-            feedbackStep = step
-            if config.haptics && film.isHeld { feedback.selectionChanged() }
+        let adaptive = config.effects.contains(.adaptiveHaptics)
+        if step > feedbackStep && config.haptics && !adaptive && film.isHeld { feedback.selection() }
+        feedbackStep = step
+        if let pulse = releaseFeedback.sample(progress: film.progress, pulling: film.isHeld, time: time) {
+            feedback.play(pulse, haptics: config.haptics && adaptive, sound: config.effects.contains(.sound))
         }
     }
 

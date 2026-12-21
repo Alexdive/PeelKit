@@ -3,7 +3,20 @@ import PhotosUI
 import SwiftUI
 
 /// Shared by the examples so editing or dismissing the sheet never resets a peel.
+@MainActor
 struct FilmAppearance {
+    enum Treatment: String, CaseIterable {
+        case foil = "Holographic", flip = "Flip", relief = "Embossed"
+    }
+    var material = PeelConfiguration.Material.clear
+    var treatment = Treatment.foil
+    var effects: PeelConfiguration.Effects = [.adaptiveHaptics, .releaseHighlight]
+    var customGrip = false
+    var printBack = false
+    var haptics = true
+    var layers = 1
+    var reveal = true
+
     enum Stamp: Equatable {
         case none, reefFish, sparkles, photo(UIImage)
     }
@@ -17,6 +30,45 @@ struct FilmAppearance {
     // Reuse the image so changing the grid can reuse its Metal texture.
     private static let reefFish = UIImage(named: "ReefFish")
     private static let sparkles = UIImage(systemName: "sparkles")
+
+    private static let bones = UIImage(named: "FishBones")
+    private static let arrow = PeelConfiguration.artwork { GripIcon() }
+
+    private struct GripIcon: View {
+        var body: some View {
+            Image(systemName: "chevron.compact.backward")
+                .font(.system(size: 20, weight: .black)).foregroundStyle(.indigo)
+        }
+    }
+
+    static var showcase: Self {
+        var look = Self()
+        look.material = .pearl
+        look.stamp = .reefFish
+        look.treatment = .flip
+        look.effects.insert(.glitter)
+        look.customGrip = true
+        look.printBack = true
+        look.layers = 2
+        return look
+    }
+
+    func configuration(tab: PeelConfiguration.Tab = .right, frame: CGRect? = nil,
+                       drop: PeelConfiguration.DropBehavior, motion: Bool, reset: Int,
+                       status: @escaping @MainActor (PeelStatus) -> Void) -> PeelConfiguration {
+        var style = PeelConfiguration.StampStyle.holographic
+        if treatment == .relief { style = .embossed }
+        if treatment == .flip, let other = stamp == .reefFish ? Self.bones : Self.reefFish {
+            style = .flip(alternate: other)
+        }
+        return PeelConfiguration(
+            tint: tint, hologramImage: hologramImage, hologramFrame: frame, hologramLayout: hologramLayout,
+            material: material, effects: effects, stampStyle: style,
+            backImage: printBack ? Self.reefFish : nil, tabImage: customGrip ? Self.arrow : nil,
+            tab: tab, dropBehavior: drop, haptics: haptics, respondsToDeviceMotion: motion,
+            resetID: reset, onStatusChange: status
+        )
+    }
 
     var hologramImage: UIImage? {
         switch stamp {
@@ -42,6 +94,8 @@ struct FilmSettingsSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Binding var film: FilmAppearance
+    var isCard = false
+    @State private var importing = false
     @State private var pickingImage = false
     @State private var selection: PhotosPickerItem?
     @State private var importFailed = false
@@ -62,6 +116,14 @@ struct FilmSettingsSheet: View {
             .navigationTitle("Film")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        EffectControls(film: $film, isCard: isCard)
+                    } label: {
+                        Label("Effects", systemImage: "slider.horizontal.3").labelStyle(.titleOnly)
+                    }
+                    .accessibilityIdentifier("effects")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
@@ -73,19 +135,28 @@ struct FilmSettingsSheet: View {
                       preferredItemEncoding: .current)
         .task(id: selection) {
             guard let selection else { return }
-            let data = try? await selection.loadTransferable(type: Data.self)
-            guard !Task.isCancelled else { return }
-            self.selection = nil
-            if let data, let image = UIImage(data: data) {
-                film.stamp = .photo(image)
-            } else {
-                importFailed = true
+            importing = true
+            defer {
+                if !Task.isCancelled {
+                    self.selection = nil
+                    importing = false
+                }
+            }
+            do {
+                guard let data = try await selection.loadTransferable(type: Data.self) else {
+                    throw PhotoStamp.Failure.unreadable
+                }
+                let cutout = try await PhotoStamp().cutout(from: data)
+                try Task.checkCancellation()
+                film.stamp = .photo(cutout)
+            } catch {
+                if !Task.isCancelled { importFailed = true }
             }
         }
         .alert("Couldn’t load the stamp", isPresented: $importFailed) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Try a PNG with a transparent background.")
+            Text("Choose a photo with a distinct subject or a transparent PNG. Your previous stamp is unchanged.")
         }
     }
 
@@ -136,7 +207,16 @@ struct FilmSettingsSheet: View {
 
     private var stampPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Holographic stamp").font(.subheadline.weight(.semibold))
+            HStack {
+                Text(film.treatment == .relief ? "Embossed stamp" : "Holographic stamp")
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                if importing { ProgressView("Cutting out…").font(.caption) }
+                else if case .photo(let stamp) = film.stamp {
+                    Image(uiImage: stamp).resizable().scaledToFit().frame(width: 30, height: 20)
+                        .accessibilityLabel("Cutout preview")
+                }
+            }
             HStack(spacing: 8) {
                 Button {
                     film.stamp = .none
@@ -153,7 +233,8 @@ struct FilmSettingsSheet: View {
                 Button { pickingImage = true } label: {
                     stampLabel("Photos", symbol: "photo", selected: photoSelected)
                 }
-                .accessibilityHint("Choose an image with a transparent background.")
+                .accessibilityHint("Choose a transparent image or automatically cut out a photo subject.")
+                .disabled(importing)
             }
             .buttonStyle(.plain)
         }

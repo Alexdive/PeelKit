@@ -151,7 +151,7 @@ struct FoilEditor: View {
 
 Drag toward 8 pt for more copies or 48 pt for larger ones. The package accepts 8–256 pt. Turn off **Checkerboard** to see one stamp beside the text. Only `.single` uses `hologramFrame`, measured in points from the top left of the fitted body, excluding the tab.
 
-For independent controls in the current checkout, replace `.checkerboard(cellSize: cellSize)` with `.checkerboard(stampSize: stampSize, spacing: spacing)`. The demo uses two sliders starting at 18 pt for the longest side and 48 pt for the distance between centers in one row.
+For independent controls, replace `.checkerboard(cellSize: cellSize)` with `.checkerboard(stampSize: stampSize, spacing: spacing)`. The demo uses two sliders starting at 18 pt for the longest side and 48 pt for the distance between centers in one row.
 
 If your logo turns into a rainbow rectangle, check the image's alpha channel. Opaque pixels receive foil, transparent pixels stay clear and partial alpha softens the edges. A white background still counts as opaque. Pass `nil` for `hologramImage` to remove the stamp and keep the tint.
 
