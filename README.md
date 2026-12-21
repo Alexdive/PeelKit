@@ -2,6 +2,20 @@
 
 Add a peelable sheet to a SwiftUI view with `.protectiveFilm()`. Drag the tab to lift the film. Taps on the covered face still reach the original view. Each modifier manages its own sheet.
 
+<p align="center">
+  <a href="Examples/Media/PeelDemo.mp4?raw=true">
+    <img src="Examples/Media/PeelDemo.webp" width="340" alt="Two sheets of film peel from a Save button and an Admit One ticket, swing independently and fall away.">
+  </a>
+  <br>
+  <a href="Examples/Media/PeelDemo.mp4?raw=true">Full iPhone recording (MP4, 20 seconds)</a>
+</p>
+
+## Run the sample
+
+Clone the repository and open [Examples/PeelDemo.xcodeproj](Examples/PeelDemo.xcodeproj) in Xcode. Select **PeelDemo** and an iPhone simulator, then press **⌘R**. The project links the local package at the repository root, so you can edit PeelKit and run again.
+
+Start in [DemoView.swift](Examples/PeelDemo/DemoView.swift) to see how a button and a custom ticket each get their own film. The [sample guide](Examples/README.md) covers automatic fitting, two independent sheets, both drop modes and device motion.
+
 ## Install with Swift Package Manager
 
 PeelKit supports **iOS 17 and later** and requires a **Swift 6** toolchain. It has no third-party dependencies. The package includes the Metal shader and compiles it at runtime.
@@ -100,7 +114,7 @@ struct BoardingPass: View {
 
 ## Make a partly peeled flap swing
 
-Device motion was added after the `1.0.0` tag. To try it before the next release, add this checkout as a local package in Xcode.
+Device motion and the sample are available on `main`. The `1.0.0` tag predates them. To try motion in your own app before the next release, add this checkout as a local package in Xcode.
 
 Set `respondsToDeviceMotion` to `true` on the views that should react. Add [`NSMotionUsageDescription`](https://developer.apple.com/documentation/bundleresources/information-property-list/nsmotionusagedescription) to the **app target's** Info.plist. For example, “Use device tilt and movement to swing the loose edge of the film.”
 
