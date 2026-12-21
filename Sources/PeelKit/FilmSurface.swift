@@ -12,6 +12,7 @@ final class FilmSurface: MTKView, MTKViewDelegate {
     private weak var touch: UITouch?
     private var lastTime: CFTimeInterval?
     private let feedback = UISelectionFeedbackGenerator()
+    private var observingMotion = false
 
     static func shared(in host: UIView) -> FilmSurface {
         if let surface = host.subviews.compactMap({ $0 as? FilmSurface }).first { return surface }
@@ -65,6 +66,7 @@ final class FilmSurface: MTKView, MTKViewDelegate {
         anchors.removeAll { $0 === anchor }
         visible.removeAll { $0 === anchor }
         if anchors.isEmpty {
+            observeMotion(false)
             isPaused = true
             removeFromSuperview()
         } else {
@@ -79,7 +81,25 @@ final class FilmSurface: MTKView, MTKViewDelegate {
     func wake() {
         isPaused = !anchors.contains(where: \.active)
         isHidden = isPaused
-        if isPaused { lastTime = nil }
+        if isPaused {
+            observeMotion(false)
+            lastTime = nil
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { observeMotion(false) } else { wake() }
+    }
+
+    private func observeMotion(_ enabled: Bool) {
+        guard observingMotion != enabled else { return }
+        observingMotion = enabled
+        if enabled {
+            FilmMotion.shared.add(self)
+        } else {
+            FilmMotion.shared.remove(self)
+        }
     }
 
     private func hit(at point: CGPoint) -> FilmAnchor? {
@@ -131,7 +151,10 @@ final class FilmSurface: MTKView, MTKViewDelegate {
     }
 
     func draw(in view: MTKView) {
-        guard !bounds.isEmpty else { return }
+        guard !bounds.isEmpty else {
+            observeMotion(false)
+            return
+        }
         guard let renderer else {
             for anchor in anchors { anchor.report(.unavailable) }
             isPaused = true
@@ -141,14 +164,24 @@ final class FilmSurface: MTKView, MTKViewDelegate {
         let dt = min(lastTime.map { now - $0 } ?? 1 / 60, 0.05)
         lastTime = now
         var moving = false
+        var needsMotion = false
         visible.removeAll(keepingCapacity: true)
         for anchor in anchors {
             guard let sheet = anchor.prepare(in: self) else { continue }
+            if anchor.followsMotion && observingMotion {
+                let orientation = window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
+                let gravity = FilmMotion.shared.gravity(in: orientation, tab: sheet.film.shape.tab)
+                sheet.film.setFlapGravity(gravity)
+            } else {
+                sheet.film.setFlapGravity(nil)
+            }
             sheet.fade = min(1, sheet.fade + Float(dt / 0.22))
             if sheet.film.advance(by: dt) || sheet.fade < 1 { moving = true }
+            if anchor.followsMotion && sheet.film.phase == .partial { needsMotion = true }
             visible.append(anchor)
             anchor.updateStatus(feedback: feedback)
         }
+        observeMotion(needsMotion && window != nil)
         let displayed = renderer.draw(visible.compactMap(\.sheet), in: view)
         if displayed && !moving {
             lastTime = nil

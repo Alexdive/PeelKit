@@ -48,6 +48,14 @@ public struct PeelConfiguration {
     /// Whether to request selection haptics as the user peels. Defaults to `true`.
     public var haptics: Bool
 
+    /// Lets a released, partially peeled flap swing with device tilt and movement.
+    ///
+    /// Defaults to `false`. Add `NSMotionUsageDescription` to the host app's
+    /// Info.plist. If Reduce Motion is on or motion data is unavailable,
+    /// the flap keeps its usual downward gravity. Changing this flag preserves
+    /// the current peel. A held or fully detached sheet ignores device motion.
+    public var respondsToDeviceMotion: Bool
+
     /// Change this value to replace the sheet on an unchanged face. Defaults to `0`.
     ///
     /// Keep it stable across ordinary view updates. A changed outline already
@@ -69,6 +77,7 @@ public struct PeelConfiguration {
     ///   - dropBehavior: Whether a detached sheet settles or falls away.
     ///   - isEnabled: Whether the film is present.
     ///   - haptics: Whether to request tactile feedback during peeling.
+    ///   - respondsToDeviceMotion: Whether the free flap follows device motion after release.
     ///   - resetID: An optional manual reset counter for an unchanged outline.
     ///   - onStatusChange: A main-actor callback for this sheet's status.
     public init(
@@ -77,6 +86,7 @@ public struct PeelConfiguration {
         dropBehavior: DropBehavior = .keepOnScreen,
         isEnabled: Bool = true,
         haptics: Bool = true,
+        respondsToDeviceMotion: Bool = false,
         resetID: Int = 0,
         onStatusChange: (@MainActor (PeelStatus) -> Void)? = nil
     ) {
@@ -85,6 +95,7 @@ public struct PeelConfiguration {
         self.dropBehavior = dropBehavior
         self.isEnabled = isEnabled
         self.haptics = haptics
+        self.respondsToDeviceMotion = respondsToDeviceMotion
         self.resetID = resetID
         self.onStatusChange = onStatusChange
     }

@@ -98,6 +98,23 @@ struct BoardingPass: View {
 }
 ```
 
+## Make a partly peeled flap swing
+
+Device motion was added after the `1.0.0` tag. To try it before the next release, add this checkout as a local package in Xcode.
+
+Set `respondsToDeviceMotion` to `true` on the views that should react. Add [`NSMotionUsageDescription`](https://developer.apple.com/documentation/bundleresources/information-property-list/nsmotionusagedescription) to the **app target's** Info.plist. For example, “Use device tilt and movement to swing the loose edge of the film.”
+
+```swift
+Text("Lift the edge")
+    .frame(width: 220, height: 84)
+    .background(.blue, in: Capsule())
+    .protectiveFilm(config: .init(respondsToDeviceMotion: true))
+```
+
+On a physical device, peel about halfway and let go. Tilt the phone, move it sideways or twist your wrist. Only the free material swings. When motion is driving the flap, the bonded area stays put until the next pull. You can toggle the flag without resetting the sheet. Finger drags and both drop modes keep their usual behavior.
+
+PeelKit uses one shared [Core Motion](https://developer.apple.com/documentation/coremotion/getting-processed-device-motion-data) stream while a visible, active view has an opted-in, released flap. It processes samples on the device, ignores small fluctuations and stops updates when the last eligible flap goes away. If Reduce Motion is on, the usage description is missing or motion data is unavailable, the simulation uses normal downward gravity.
+
 ## Configure a sheet
 
 Every [`PeelConfiguration`](Sources/PeelKit/PeelConfiguration.swift) argument is optional.
@@ -109,6 +126,7 @@ Every [`PeelConfiguration`](Sources/PeelKit/PeelConfiguration.swift) argument is
 | `dropBehavior` | `.keepOnScreen` | Settle above the bottom safe area for pickup. Use `.fallOffscreen` to discard the sheet. |
 | `isEnabled` | `true` | Disabling discards the simulation. Re-enabling fits fresh film. |
 | `haptics` | `true` | Request selection feedback while peeling. |
+| `respondsToDeviceMotion` | `false` | Let a released, partly peeled flap respond to tilt and movement. Requires an app motion usage description. |
 | `resetID` | `0` | Change this integer to replace a sheet on an unchanged face. Keep it stable during other updates. |
 | `onStatusChange` | `nil` | Receive the initial status and subsequent changes on the main actor. Consecutive identical states are suppressed. |
 
@@ -118,7 +136,7 @@ Every [`PeelConfiguration`](Sources/PeelKit/PeelConfiguration.swift) argument is
 | --- | --- |
 | `.attached` | The film is in place and the tab is ready. |
 | `.peeling` | The user is pulling and some material is still attached. |
-| `.partial` | A released flap is still attached. It can hang or peel further under its own weight. |
+| `.partial` | A released flap is still attached. It can swing with device motion or, with ordinary gravity, peel further under its own weight. |
 | `.held` | The user is holding a fully detached sheet, including after picking it up. |
 | `.loose` | A detached sheet is falling or resting. |
 | `.removed` | The entire sheet passed the bottom edge in `.fallOffscreen` mode. Its simulation and rendering resources have been released. |
@@ -131,7 +149,7 @@ Switching to `.fallOffscreen` also releases a resting sheet. Once removed, the s
 - **Missing tab or film** — Leave about 28 points beside an 84-point-tall face. The outline must be at least 12 points wide and high. Rotation and skew of the source view are unsupported.
 - **Unexpected rectangle** — Automatic fitting looks for a single filled silhouette crossing its horizontal midline. Empty, disconnected, hollow or overly detailed silhouettes can fall back to the view's bounds. Strong shadows can also affect the contour. Use an explicit shape for video, UIKit-backed views or content that renders differently offscreen.
 - **Small differences at the edge** — The film sits slightly inside the outline. Fine details can be smoothed by the simulation grid. SwiftUI `ImageRenderer` samples at up to 2× with a 512-pixel limit on the longest side. Same-size updates are grouped over 100 ms. Edge movement within about 0.75 points is ignored.
-- **Accessibility** — Keep the underlying action accessible without requiring a drag. Reduce Motion skips the film's fade-in. To turn off the simulation entirely, set `isEnabled` to `false`.
+- **Accessibility** — Keep the underlying action accessible without requiring a drag. Reduce Motion skips the fade-in and disables device-driven swing. To turn off the simulation entirely, set `isEnabled` to `false`.
 
 ## Package structure
 

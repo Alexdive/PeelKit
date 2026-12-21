@@ -89,6 +89,7 @@ public final class Film {
     private var hand = Point.zero
     private var elapsed = 0.0
     private var still = 0.0
+    private var flapGravity: Point?
     private var impactTime = 0.0
     private var isAtRest: Bool { !isHeld && still >= (impactTime > 0 ? 0.16 : 0.5) }
 
@@ -227,6 +228,7 @@ public final class Film {
     /// Starts a drag at a projected point and returns whether it grabbed loose material.
     @discardableResult public func grab(at location: CGPoint) -> Bool {
         guard held == nil, let point = pick(at: location) else { return false }
+        flapGravity = nil
         held = point
         target = Plane(location.x, location.y)
         finger = target
@@ -247,6 +249,15 @@ public final class Film {
     /// Releases the active grip, preserving momentum and any remaining adhesive.
     public func drop() {
         held = nil
+        still = 0
+    }
+
+    /// Apparent gravity in screen coordinates, in g. A change wakes a resting flap.
+    /// Dragging and fully detached sheets always use the normal downward force.
+    package func setFlapGravity(_ gravity: SIMD3<Double>?) {
+        let next = phase == .partial && !isHeld ? gravity : nil
+        guard next != flapGravity else { return }
+        flapGravity = next
         still = 0
     }
 
@@ -282,7 +293,13 @@ public final class Film {
 
     private func step(_ dt: Double) {
         let faceDrag = 1 - exp(-5 * dt)
-        let edgeDrag = exp(-0.9 * dt)
+        let edgeDrag = exp(-(flapGravity == nil ? 0.9 : 4.2) * dt)
+        let down = Point(0, 2400 * dt, 0)
+        let freeFall = flapGravity.map { g in
+            // A little residual curl keeps the lifted edge responsive even
+            // when the phone lies face up and gravity presses it flat.
+            Point(g.x, g.y, 0.38 + g.z * 0.35) * (2400 * dt)
+        } ?? down
         for i in positions.indices {
             landed[i] = false
             if fixed[i] {
@@ -291,7 +308,7 @@ public final class Film {
                 continue
             }
             let n = Point(normals[i])
-            var v = velocity[i] + Point(0, 2400 * dt, 0)
+            var v = velocity[i] + (glue[i] == 0 ? freeFall : down)
             v = (v - n * (simd_dot(v, n) * faceDrag)) * edgeDrag
             let speed = simd_length(v)
             if speed > 5200 { v *= 5200 / speed }
@@ -333,7 +350,9 @@ public final class Film {
             fastestSquared = max(fastestSquared, simd_length_squared(v))
         }
         still = fastestSquared < 36 ? still + dt : 0
-        if glued > 0 { peel(dt) }
+        // Tilting can swing the free material, but only a new pull should
+        // break the remaining adhesive while motion is driving the flap.
+        if glued > 0, flapGravity == nil { peel(dt) }
     }
 
     private func followFinger(_ point: Int, _ dt: Double) {

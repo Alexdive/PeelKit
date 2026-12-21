@@ -13,6 +13,7 @@ final class FilmAnchor: UIView {
     private var reduceMotion = false
     private(set) var active = false
     private(set) var sheet: FilmRenderer.Sheet?
+    private(set) var followsMotion = false
 
     func configure(config: PeelConfiguration, active: Bool, reduceMotion: Bool) {
         let reset = self.config.resetID != config.resetID
@@ -65,6 +66,7 @@ final class FilmAnchor: UIView {
     }
 
     func prepare(in room: FilmSurface) -> FilmRenderer.Sheet? {
+        followsMotion = false
         guard active, !bounds.isEmpty, let path else { return nil }
         let box = path.boundingBoxOfPath
         guard box.width.isFinite, box.height.isFinite, min(box.width, box.height) >= 12 else {
@@ -90,6 +92,8 @@ final class FilmAnchor: UIView {
             }
         }
         guard let sheet else { return nil }
+        followsMotion = config.respondsToDeviceMotion && !reduceMotion && frame.intersects(room.bounds)
+            && sheet.film.phase == .partial && !sheet.film.isHeld
         if sheet.film.dropBehavior != config.dropBehavior {
             sheet.film.dropBehavior = config.dropBehavior
         }

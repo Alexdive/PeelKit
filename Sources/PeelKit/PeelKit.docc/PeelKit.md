@@ -37,6 +37,19 @@ Drag the ridged tab to start peeling. Release a short pull to leave a flap or pu
 
 Each modifier owns its own sheet. To replace one on an unchanged face, change ``PeelConfiguration/resetID``. To let the sheet drop away entirely, use `.fallOffscreen` for ``PeelConfiguration/dropBehavior``.
 
+### Let the free flap swing
+
+Set ``PeelConfiguration/respondsToDeviceMotion`` to `true` and include a nonempty `NSMotionUsageDescription` in the app's Info.plist. Peel about halfway, release the tab, then tilt the device or turn your wrist. Device motion swings the free material without breaking the remaining adhesive. Grab the flap again to keep peeling.
+
+```swift
+Text("Lift the edge")
+    .frame(width: 220, height: 84)
+    .background(.blue, in: Capsule())
+    .protectiveFilm(config: .init(respondsToDeviceMotion: true))
+```
+
+The option defaults to `false`. Reduce Motion, missing hardware or a missing usage description leaves the usual gravity in effect. The two drop modes work the same way with either setting.
+
 ## Topics
 
 ### Apply the film
@@ -49,6 +62,7 @@ Each modifier owns its own sheet. To replace one on an unchanged face, change ``
 - ``PeelConfiguration``
 - ``PeelConfiguration/Tab-swift.enum``
 - ``PeelConfiguration/DropBehavior-swift.typealias``
+- ``PeelConfiguration/respondsToDeviceMotion``
 
 ### Observe interaction
 
