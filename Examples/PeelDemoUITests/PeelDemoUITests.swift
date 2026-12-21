@@ -2,6 +2,35 @@ import XCTest
 
 @MainActor
 final class PeelDemoUITests: XCTestCase {
+    func testImageRefitsForPaddingButKeepsPartialPeelWhenTiltChanges() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["samples"].tap()
+        app.buttons["Transparent image"].tap()
+
+        let fish = app.images["reefFish"]
+        let padding = app.sliders["Contour padding"]
+        let motion = app.switches["Tilt to swing"]
+        expect(fish, value: "Film attached")
+        expect(padding, value: "9 pt")
+
+        let tab = fish.coordinate(withNormalizedOffset: CGVector(dx: -0.06, dy: 0.5))
+        let tail = fish.coordinate(withNormalizedOffset: CGVector(dx: 0.73, dy: 0.5))
+        tab.press(forDuration: 0.08, thenDragTo: tail,
+                  withVelocity: .slow, thenHoldForDuration: 0.25)
+        expect(fish, value: "Film partly peeled")
+        // The accessible switch frame spans the entire row. Tap the switch itself.
+        motion.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        expect(motion, value: "0")
+        expect(fish, value: "Film partly peeled")
+
+        padding.adjust(toNormalizedSliderPosition: 0)
+        expect(padding, value: "0 pt")
+        expect(fish, value: "Film attached")
+        padding.adjust(toNormalizedSliderPosition: 1)
+        expect(padding, value: "16 pt")
+    }
+
     func testChangingMotionSettingPreservesPartialPeel() {
         let app = XCUIApplication()
         app.launch()

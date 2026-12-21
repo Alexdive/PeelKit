@@ -6,10 +6,11 @@ enum DemoSample: String, CaseIterable, Identifiable {
     case rounded = "Rounded rectangle"
     case circle = "Circle"
     case ticket = "Ticket"
+    case image = "Transparent image"
     case pair = "Two views"
 
     var id: Self { self }
-    var showsButton: Bool { self != .ticket }
+    var showsButton: Bool { self != .ticket && self != .image }
     var showsTicket: Bool { self == .ticket || self == .pair }
 
     var symbol: String {
@@ -18,6 +19,7 @@ enum DemoSample: String, CaseIterable, Identifiable {
         case .rounded: "rectangle"
         case .circle: "circle"
         case .ticket: "ticket"
+        case .image: "fish"
         case .pair: "rectangle.stack"
         }
     }
@@ -36,8 +38,10 @@ struct DemoControls: View {
                     Button(option.rawValue, systemImage: option.symbol) { sample = option }
                         .accessibilityIdentifier("sample.\(option.id)")
                 }
-                Section {
-                    Toggle("Tilt to swing", systemImage: "gyroscope", isOn: $respondsToDeviceMotion)
+                if sample != .image {
+                    Section {
+                        Toggle("Tilt to swing", systemImage: "gyroscope", isOn: $respondsToDeviceMotion)
+                    }
                 }
                 Section("Dropped film") {
                     Picker("Dropped film", selection: $dropBehavior) {
@@ -68,6 +72,40 @@ struct DemoControls: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 22)
         .padding(.top, 6)
+    }
+}
+
+struct ImageControls: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Binding var contourPadding: CGFloat
+    @Binding var respondsToDeviceMotion: Bool
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("Contour padding")
+                Spacer()
+                Text("\(Int(contourPadding)) pt")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityHidden(true)
+            Slider(value: $contourPadding, in: 0...16, step: 1) {
+                Text("Contour padding")
+            }
+            .accessibilityValue(Text("\(Int(contourPadding)) pt"))
+            Toggle("Tilt to swing", systemImage: "gyroscope", isOn: $respondsToDeviceMotion)
+                .disabled(reduceMotion)
+            Text(reduceMotion ? "Turn off Reduce Motion in Settings to try tilt."
+                 : "Pull the tab straight to the base of the tail. Let go and tilt your iPhone.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.subheadline.weight(.medium))
+        .frame(maxWidth: 288)
+        .padding(.horizontal, 24)
     }
 }
 

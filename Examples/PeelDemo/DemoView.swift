@@ -1,10 +1,11 @@
 import PeelKit
 import SwiftUI
 
-/// Both examples share the menu settings, but each sheet reports its own status.
+/// The examples share the menu settings, but each sheet reports its own status.
 struct DemoView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var sample = DemoSample.capsule
     @State private var dropBehavior: PeelConfiguration.DropBehavior = .keepOnScreen
@@ -12,12 +13,15 @@ struct DemoView: View {
     @State private var resetID = 0
     @State private var buttonStatus = PeelStatus.attached
     @State private var ticketStatus = PeelStatus.attached
+    @State private var imageStatus = PeelStatus.attached
+    @State private var contourPadding: CGFloat = 9
     @State private var isSaved = false
 
     var body: some View {
         VStack(spacing: 56) {
             if sample.showsButton { saveButton }
             if sample.showsTicket { ticket }
+            if sample == .image { transparentImage }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.968, green: 0.972, blue: 0.982).ignoresSafeArea())
@@ -26,7 +30,7 @@ struct DemoView: View {
                          respondsToDeviceMotion: $respondsToDeviceMotion, reset: resetFilm)
         }
         .overlay(alignment: .bottom) {
-            if buttonStatus == .unavailable || ticketStatus == .unavailable {
+            if buttonStatus == .unavailable || ticketStatus == .unavailable || imageStatus == .unavailable {
                 Text("Film unavailable. Check the Metal setup in Xcode.")
                     .font(.footnote)
                     .padding()
@@ -70,6 +74,32 @@ struct DemoView: View {
             .accessibilityLabel("Admit one")
             .accessibilityValue(Text(ticketStatus.accessibilityDescription))
             .accessibilityIdentifier("ticket")
+    }
+
+    private var transparentImage: some View {
+        let layout = verticalSizeClass == .compact
+            ? AnyLayout(HStackLayout(spacing: 0))
+            : AnyLayout(VStackLayout(spacing: 80))
+        return layout {
+            // Apply the film to the artwork alone so its transparent edges stay visible to PeelKit.
+            Image("ReefFish")
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: 248)
+                .protectiveFilm(config: .init(
+                    contourPadding: contourPadding,
+                    tab: .left,
+                    dropBehavior: dropBehavior,
+                    respondsToDeviceMotion: respondsToDeviceMotion,
+                    resetID: resetID,
+                    onStatusChange: { imageStatus = $0 }
+                ))
+                .accessibilityLabel("Reef fish and bubbles")
+                .accessibilityValue(Text(imageStatus.accessibilityDescription))
+                .accessibilityIdentifier("reefFish")
+                .padding(.horizontal, 56)
+            ImageControls(contourPadding: $contourPadding, respondsToDeviceMotion: $respondsToDeviceMotion)
+        }
     }
 
     private func resetFilm() {

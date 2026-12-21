@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="272" height="176" viewBox="0 0 272 176">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.4" y2="1">
+      <stop stop-color="#FF9321"/>
+      <stop offset=".55" stop-color="#FFD944"/>
+      <stop offset="1" stop-color="#FF7738"/>
+    </linearGradient>
+    <linearGradient id="ocean" x1=".1" y1="1" x2=".9" y2="0">
+      <stop stop-color="#102658"/>
+      <stop offset=".55" stop-color="#1750A7"/>
+      <stop offset="1" stop-color="#0EAAD4"/>
+    </linearGradient>
+    <linearGradient id="aqua" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#9CFFF2"/>
+      <stop offset="1" stop-color="#00B7DF"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2=".35" y2="1">
+      <stop stop-color="#30D5EB"/>
+      <stop offset="1" stop-color="#2174D6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Separate bubbles make the gap between components easy to see. -->
+  <g fill="url(#bubble)">
+    <circle cx="16" cy="23" r="7"/>
+    <circle cx="37" cy="42" r="11"/>
+  </g>
+  <g fill="#DBFBFF">
+    <circle cx="14" cy="21" r="2.5"/>
+    <circle cx="34" cy="38" r="3.5"/>
+    <circle cx="41" cy="46" r="1.6"/>
+  </g>
+
+  <!-- Swept dorsal and lower fins -->
+  <path fill="url(#ocean)" d="M68 48C106 4 161 2 205 11C182 27 175 44 207 75Z"/>
+  <path fill="url(#aqua)" d="M81 43C114 7 161 5 205 11C196 13 182 15 174 18C134 16 110 27 81 43Z"/>
+  <path fill="#12316A" d="M130 33C148 26 164 24 179 22C163 30 159 38 159 43Z"/>
+  <path fill="url(#ocean)" d="M84 134C104 149 134 168 198 166C180 149 187 130 208 106Z"/>
+  <path fill="url(#aqua)" d="M111 149Q148 167 198 166L192 159Q153 161 111 149Z"/>
+  <path fill="#FF8931" d="M70 126Q72 152 104 163L103 139Z"/>
+
+  <!-- Fan tail -->
+  <path fill="url(#gold)" d="M194 83C226 73 238 42 265 38C250 76 251 108 265 145C236 140 222 111 194 104Z"/>
+  <path fill="url(#ocean)" d="M201 85C222 80 240 52 256 49Q242 92 256 134C234 127 223 107 201 100Z"/>
+  <path fill="url(#aqua)" d="M214 88L248 64L222 90L247 85L222 94L248 112L213 99Z"/>
+
+  <!-- Body, mask and curved bands -->
+  <path fill="url(#gold)" d="M11 96C32 57 80 23 129 28C166 31 187 67 217 78Q229 91 217 106C180 118 164 147 113 148C73 149 37 128 13 107Q8 103 11 96Z"/>
+  <path fill="url(#ocean)" d="M118 27.5C166 24 188 66 217 78Q229 91 217 106C180 118 164 147 113 148L98 147Q151 94 118 27.5Z"/>
+  <path fill="#FFF7CB" d="M99 30Q114 26 125 28C152 67 147 118 109 148Q97 148 85 145C126 111 130 72 99 30Z"/>
+  <path fill="#16356D" d="M83 35Q89 32 99 30C128 70 124 113 85 145L74 141C111 103 110 69 83 35Z"/>
+  <path fill="#FFF8D6" d="M47 55Q59 46 72 40C54 65 57 113 68 139Q54 134 42 127C33 109 31 83 47 55Z"/>
+  <path fill="url(#ocean)" d="M55 49Q67 41 78 37C61 63 60 107 76 142Q61 138 48 130C37 105 38 75 55 49Z"/>
+  <path fill="url(#aqua)" d="M143 32C174 56 174 109 143 144Q130 148 119 148C155 124 166 74 143 32Z"/>
+  <path fill="#FFCE3A" d="M164 42Q199 84 167 134L158 138Q189 95 164 42Z"/>
+  <path fill="url(#aqua)" d="M184 59Q211 89 187 121L178 127Q201 92 184 59Z"/>
+  <path fill="#101F49" d="M200 69Q229 91 202 112Q214 90 200 69Z"/>
+  <g fill="#FFF9D6">
+    <circle cx="83" cy="56" r="3"/>
+    <circle cx="90" cy="65" r="2.5"/>
+    <circle cx="78" cy="69" r="2"/>
+    <circle cx="85" cy="78" r="1.8"/>
+  </g>
+
+  <!-- Eye and pectoral fin -->
+  <circle cx="53" cy="85" r="13" fill="#FFE693"/>
+  <circle cx="53" cy="85" r="10.5" fill="#0D214A"/>
+  <circle cx="50" cy="81" r="3.5" fill="#FFF"/>
+  <circle cx="57" cy="89" r="1.5" fill="#65D9E7"/>
+  <path fill="none" stroke="#9D4526" stroke-linecap="round" stroke-width="2.75" d="M12 102Q22 107 29 99"/>
+  <path fill="#D5602A" d="M85 94Q101 85 139 100Q126 126 98 120Q86 115 85 94Z"/>
+  <path fill="url(#gold)" d="M85 94Q111 77 141 96Q123 121 99 116Q87 111 85 94Z"/>
+  <path fill="#FFF4A9" d="M90 95L129 96L98 100L119 108L94 104Z"/>
+</svg>

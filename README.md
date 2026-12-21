@@ -14,7 +14,7 @@ Add a peelable sheet to a SwiftUI view with `.protectiveFilm()`. Drag the tab to
 
 Clone the repository and open [Examples/PeelDemo.xcodeproj](Examples/PeelDemo.xcodeproj) in Xcode. Select **PeelDemo** and an iPhone simulator, then press **⌘R**. The project links the local package at the repository root, so you can edit PeelKit and run again.
 
-Start in [DemoView.swift](Examples/PeelDemo/DemoView.swift) to see how a button and a custom ticket each get their own film. The [sample guide](Examples/README.md) covers automatic fitting, two independent sheets, both drop modes and device motion.
+Start in [DemoView.swift](Examples/PeelDemo/DemoView.swift) to see how to fit film to a button, a custom ticket or a transparent image. Choose **Transparent image** to adjust contour padding and try device motion on the same flap. The [sample guide](Examples/README.md) also covers two independent sheets and both drop modes.
 
 ## Install with Swift Package Manager
 
